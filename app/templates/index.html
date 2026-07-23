@@ -172,12 +172,6 @@
                 <p class="text-[11px] mt-0.5" style="color: var(--text-muted);">Ask, create, and search your documents.</p>
             </div>
             <div class="flex items-center gap-2">
-                <div id="model-badge" class="text-[11px] px-2.5 py-1 rounded-full border font-mono" style="color: var(--accent2); border-color: var(--accent2-soft); background: var(--accent2-soft);">
-                    gemini-3.1-flash-lite
-                </div>
-                <div class="text-[11px] px-2.5 py-1 rounded-full border" style="color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft);">
-                    Local Testing
-                </div>
             </div>
         </header>
 
@@ -217,7 +211,6 @@
         </div>
     </main>
 
-    <!-- Settings modal -->
     <div id="settings-modal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50">
         <div class="settings-panel w-80 rounded-2xl border p-5 shadow-xl" style="background: var(--surface); border-color: var(--border);">
             <div class="flex justify-between items-center mb-4">
@@ -294,7 +287,6 @@
             noteSave: document.getElementById('note-save'),
         };
 
-        // ---------- Persistent state ----------
         const STORAGE_KEY = 'genai_agent_chats_v1';
         const SETTINGS_KEY = 'genai_agent_settings_v1';
         const THEME_KEY = 'genai_agent_theme_v1';
@@ -637,7 +629,6 @@
             await streamResponse(lastUserMsg.text, chat.messages[lastAssistantIdx], botContainerEl);
         }
 
-        // ---------- Input handling ----------
         els.input.addEventListener('input', () => {
             els.input.style.height = 'auto';
             els.input.style.height = Math.min(els.input.scrollHeight, 160) + 'px';
@@ -659,20 +650,28 @@
             }
             const userMessage = els.input.value.trim();
             if (!userMessage) return;
+            
             els.input.value = '';
             els.input.style.height = 'auto';
             els.charCount.textContent = '';
+            
+            selectedFile = null;
+            selectedImage = null;
+            els.pdfInput.value = '';
+            els.activeDocPill.classList.add('hidden');
+            els.activeDocPill.innerHTML = '';
+            els.uploadStatus.classList.add('hidden');
+            els.uploadStatus.textContent = '';
+
             if (!state.currentId) createChat();
             sendMessage(userMessage);
         });
 
-        // ---------- Sidebar / new chat ----------
         els.newChatBtn.addEventListener('click', () => {
             if (isStreaming && abortController) abortController.abort();
             createChat();
         });
 
-        // ---------- Theme ----------
         function applyTheme(theme) {
             document.body.dataset.theme = theme;
             els.themeIcon.className = theme === 'dark' ? 'fa-solid fa-sun text-xs' : 'fa-solid fa-moon text-xs';
@@ -683,7 +682,6 @@
             applyTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark');
         });
 
-        // ---------- Settings modal ----------
         function openSettings() {
             els.modelSelect.value = settings.model;
             els.tempSlider.value = settings.temperature;
@@ -703,13 +701,15 @@
             settings.model = els.modelSelect.value;
             settings.temperature = parseFloat(els.tempSlider.value);
             persistSettings();
-            els.modelBadge.textContent = settings.model;
+            
+            if(els.modelBadge) els.modelBadge.textContent = settings.model;
+            
             closeSettings();
         });
 
-        // ---------- PDF RAG and image analysis uploads ----------
         let selectedFile = null;
         let selectedImage = null;
+        let isUploading = false;
 
         els.dropZone.addEventListener('dragover', (e) => { e.preventDefault(); els.dropZone.classList.add('drag-over'); });
         els.dropZone.addEventListener('dragleave', () => els.dropZone.classList.remove('drag-over'));
@@ -733,10 +733,10 @@
                 els.uploadStatus.classList.remove('hidden');
                 return;
             }
-            selectedFile = file;
-            selectedImage = null;
-            if (!isPdf) selectedImage = { mimeType: file.type, data: await fileToBase64(file) };
-            uploadDocument();
+            const image = isPdf ? null : { mimeType: file.type, data: await fileToBase64(file) };
+            // Reset this control now so selecting the same file again still fires change.
+            els.pdfInput.value = '';
+            uploadDocument(file, image);
         }
 
         function fileToBase64(file) {
@@ -806,11 +806,12 @@
             }
         });
 
-        async function uploadDocument() {
-            if (!selectedFile) return;
+        async function uploadDocument(file, image) {
+            if (!file || isUploading) return;
             const formData = new FormData();
-            formData.append('file', selectedFile);
+            formData.append('file', file);
 
+            isUploading = true;
             els.uploadStatus.classList.remove('hidden');
             els.uploadStatus.style.color = 'var(--text-muted)';
             els.uploadStatus.innerHTML = `<span class="typing-dots"><span></span><span></span><span></span></span> Indexing document…`;
@@ -821,12 +822,14 @@
                 const res = await fetch('/api/upload', { method: 'POST', body: formData });
                 const data = await res.json();
                 if (res.ok) {
+                    selectedFile = file;
+                    selectedImage = image;
                     els.uploadStatus.style.color = 'var(--accent2)';
                     els.uploadStatus.textContent = `Indexed — ${data.chunks} chunks ready.`;
                     const isImage = data.type === 'image';
                     els.uploadStatus.textContent = isImage ? 'Image ready — ask me anything about it.' : `Indexed — ${data.chunks} chunks ready.`;
                     const icon = isImage ? 'fa-image' : 'fa-file-lines';
-                    els.activeDocPill.innerHTML = `<span class="document-chip"><i class="fa-solid ${icon}"></i><span class="document-name">${escapeHtml(selectedFile.name)}</span><i class="fa-solid fa-circle-check"></i></span>`;
+                    els.activeDocPill.innerHTML = `<span class="document-chip"><i class="fa-solid ${icon}"></i><span class="document-name">${escapeHtml(file.name)}</span><i class="fa-solid fa-circle-check"></i></span>`;
                     els.activeDocPill.classList.remove('hidden');
                 } else {
                     els.uploadStatus.style.color = '#C0392B';
@@ -836,14 +839,14 @@
                 els.uploadStatus.style.color = '#C0392B';
                 els.uploadStatus.textContent = 'Error connecting to server.';
             } finally {
+                isUploading = false;
                 els.uploadBtn.disabled = false;
                 els.uploadBtn.innerHTML = '<i class="fa-solid fa-paperclip text-sm"></i>';
             }
         }
 
-        // ---------- Init ----------
         applyTheme(localStorage.getItem(THEME_KEY) || 'light');
-        els.modelBadge.textContent = settings.model;
+        if(els.modelBadge) els.modelBadge.textContent = settings.model;
 
         const existingIds = Object.keys(state.chats);
         if (existingIds.length) {

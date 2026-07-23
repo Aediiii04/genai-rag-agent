@@ -2,6 +2,7 @@ import os
 import json
 import shutil
 import base64
+import tempfile
 from pathlib import Path
 from fastapi import FastAPI, Request, UploadFile, File, HTTPException
 from fastapi.responses import StreamingResponse, HTMLResponse
@@ -56,17 +57,28 @@ async def upload_file(file: UploadFile = File(...)):
 
     if not is_pdf:
         return {"message": "Image ready for analysis", "type": "image", "name": file_name}
-    
-    os.makedirs("temp", exist_ok=True)
-    file_path = f"temp/{file_name}"
-    
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-        
-    chunks_count = process_pdf(file_path)
-    os.remove(file_path)
-    
-    return {"message": "PDF processed successfully", "type": "pdf", "chunks": chunks_count, "name": file_name}
+
+    # Keep the uploaded filename out of the filesystem path and always remove
+    # the temporary copy, including when PDF parsing fails.
+    temp_dir = BASE_DIR.parent / "temp"
+    temp_dir.mkdir(exist_ok=True)
+    temp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=temp_dir, suffix=".pdf", delete=False) as buffer:
+            temp_path = Path(buffer.name)
+            shutil.copyfileobj(file.file, buffer)
+
+        chunks_count = process_pdf(str(temp_path))
+        if not chunks_count:
+            raise HTTPException(status_code=400, detail="The PDF does not contain extractable text.")
+        return {"message": "PDF processed successfully", "type": "pdf", "chunks": chunks_count, "name": file_name}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Could not process this PDF: {exc}") from exc
+    finally:
+        if temp_path:
+            temp_path.unlink(missing_ok=True)
 
 @app.post("/api/note")
 async def upload_note(note: TextNoteRequest):

@@ -19,36 +19,25 @@ def process_pdf(file_path: str):
     global vector_db
     loader = PyPDFLoader(file_path)
     docs = loader.load()
-    
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
-    chunks = text_splitter.split_documents(docs)
-    
-    vector_db = Chroma.from_documents(
-        documents=chunks,
-        embedding=embeddings,
-        collection_name="pdf_rag"
-    )
-    return len(chunks)
+    text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+    splits = text_splitter.split_documents(docs)
+    vector_db = Chroma.from_documents(documents=splits, embedding=embeddings)
+    return len(splits)
 
-def process_text(text: str, source_name: str = "Quick note"):
-    """Add a short user note to the active retrieval collection."""
+def process_text(text: str, name: str = "Quick note"):
     global vector_db
-    document = Document(page_content=text, metadata={"source": source_name})
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
-    chunks = text_splitter.split_documents([document])
+    doc = Document(page_content=text, metadata={"source": name})
+    text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+    splits = text_splitter.split_documents([doc])
+    if vector_db is None:
+        vector_db = Chroma.from_documents(documents=splits, embedding=embeddings)
+    else:
+        vector_db.add_documents(splits)
+    return len(splits)
 
-    vector_db = Chroma.from_documents(
-        documents=chunks,
-        embedding=embeddings,
-        collection_name="pdf_rag"
-    )
-    return len(chunks)
-
-def get_context(query: str, k: int = 3) -> str:
+def get_context(query: str):
     global vector_db
     if vector_db is None:
         return ""
-    
-    results = vector_db.similarity_search(query, k=k)
-    context_str = "\n---\n".join([doc.page_content for doc in results])
-    return context_str
+    results = vector_db.similarity_search(query, k=3)
+    return "\n\n".join([doc.page_content for doc in results])
