@@ -1,0 +1,17 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+*.sqlite
+*.db
+.env
+.env.*
+.git/
+.gitignore
+temp/
+*.pdf
+.vscode/
+node_modules/

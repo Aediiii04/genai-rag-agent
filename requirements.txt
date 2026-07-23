@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+jinja2
+python-multipart
+google-genai
+python-dotenv
+chromadb
+langchain-community
+langchain-huggingface
+sentence-transformers
+pypdf

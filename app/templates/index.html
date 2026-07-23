@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GenAI Agent & RAG Workspace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #FAF9F6;
+            --surface: #FFFFFF;
+            --border: #E8E5DE;
+            --text: #2B2A27;
+            --text-muted: #8A8578;
+            --accent: #C2652F;
+            --accent2: #2F6F62;
+            --accent-soft: #F3E4D8;
+            --accent2-soft: #DEEAE6;
+        }
+        [data-theme="dark"] {
+            --bg: #1B1A17;
+            --surface: #232220;
+            --border: #33312C;
+            --text: #ECE9E2;
+            --text-muted: #8F8A7E;
+            --accent: #E08349;
+            --accent2: #4FA795;
+            --accent-soft: #3A2A20;
+            --accent2-soft: #1E332E;
+        }
+        * { font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); color: var(--text); transition: background 0.2s, color 0.2s; }
+        .app-shell { background: radial-gradient(circle at 85% 2%, var(--accent-soft), transparent 24rem), var(--bg); }
+
+        #chat-box::-webkit-scrollbar { width: 8px; }
+        #chat-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+        #chat-box::-webkit-scrollbar-track { background: transparent; }
+
+        .msg-prose p { margin-bottom: 0.85em; line-height: 1.7; }
+        .msg-prose p:last-child { margin-bottom: 0; }
+        .msg-prose ul, .msg-prose ol { margin: 0.6em 0 0.85em 1.3em; }
+        .msg-prose li { margin-bottom: 0.3em; line-height: 1.65; }
+        .msg-prose strong { font-weight: 600; }
+        .msg-prose h1, .msg-prose h2, .msg-prose h3 { font-weight: 600; margin: 1em 0 0.5em; }
+        .msg-prose h1 { font-size: 1.25em; }
+        .msg-prose h2 { font-size: 1.15em; }
+        .msg-prose h3 { font-size: 1.05em; }
+        .msg-prose a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+        .msg-prose blockquote { border-left: 3px solid var(--border); padding-left: 0.9em; color: var(--text-muted); margin: 0.6em 0; }
+        .msg-prose code {
+            background: var(--accent-soft); color: var(--accent); padding: 0.15em 0.4em;
+            border-radius: 5px; font-size: 0.88em; font-family: 'SF Mono', Menlo, monospace;
+        }
+        .msg-prose pre { background: #201F1C; border-radius: 10px; padding: 0; margin: 0.75em 0; overflow: hidden; position: relative; }
+        .msg-prose pre code {
+            display: block; background: transparent; color: #EDEAE2;
+            padding: 2.6em 1.1em 1.1em; overflow-x: auto; font-size: 0.85em;
+            line-height: 1.6; border-radius: 0;
+        }
+        .code-copy-btn {
+            position: absolute; top: 0.6em; right: 0.7em; font-size: 0.72em; color: #B8B3A6;
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+            padding: 0.3em 0.6em; border-radius: 6px; cursor: pointer; transition: all 0.15s;
+        }
+        .code-copy-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+
+        .cursor-blink::after {
+            content: '▍'; display: inline-block; color: var(--accent);
+            animation: blink 1s step-start infinite; margin-left: 1px;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        textarea#user-input { field-sizing: content; }
+        .sidebar-item { transition: background 0.15s; }
+        .sidebar-item:hover { background: var(--accent-soft); }
+        .sidebar-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+
+        @keyframes riseIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        .msg-enter { animation: riseIn 0.35s ease-out; }
+
+        .aurora-wrap { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+        .aurora-blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: 0.35; will-change: transform; }
+        .aurora-1 { width: 420px; height: 420px; background: var(--accent); top: -10%; left: 10%; animation: drift1 18s ease-in-out infinite; }
+        .aurora-2 { width: 380px; height: 380px; background: var(--accent2); bottom: -15%; right: 8%; animation: drift2 22s ease-in-out infinite; }
+        .aurora-3 { width: 300px; height: 300px; background: var(--accent2); top: 20%; right: 25%; animation: drift3 26s ease-in-out infinite; opacity: 0.2; }
+        @keyframes drift1 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(60px,40px) scale(1.1); } }
+        @keyframes drift2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-50px,-30px) scale(1.15); } }
+        @keyframes drift3 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-40px) scale(0.9); } }
+        @media (prefers-reduced-motion: reduce) { .aurora-1, .aurora-2, .aurora-3 { animation: none; } }
+
+        .avatar-pulse { position: relative; }
+        .avatar-pulse::before {
+            content: ''; position: absolute; inset: -4px; border-radius: 50%;
+            border: 2px solid var(--accent); opacity: 0; animation: pulseRing 1.6s ease-out infinite;
+        }
+        @keyframes pulseRing { 0% { transform: scale(0.85); opacity: 0.6; } 100% { transform: scale(1.5); opacity: 0; } }
+
+        .typing-dots span {
+            display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+            background: var(--text-muted); margin-right: 3px; animation: bounce 1.2s infinite;
+        }
+        .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes bounce { 0%,60%,100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+        .msg-action-btn { opacity: 0; transition: opacity 0.15s; }
+        .msg-group:hover .msg-action-btn { opacity: 1; }
+
+        .modal-backdrop { background: rgba(0,0,0,0.35); backdrop-filter: blur(2px); }
+        .settings-panel { animation: riseIn 0.2s ease-out; }
+        input[type="range"] { accent-color: var(--accent); }
+
+        .composer { box-shadow: 0 12px 36px rgba(74, 45, 29, 0.08); }
+        .composer:focus-within { border-color: var(--accent) !important; box-shadow: 0 12px 38px rgba(194, 101, 47, 0.15); }
+        .icon-button { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; transition: 0.18s ease; color: var(--text-muted); }
+        .icon-button:hover { background: var(--accent-soft); color: var(--accent); }
+        .icon-button:focus-visible, .suggestion-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .document-chip { display: inline-flex; align-items: center; gap: .45rem; max-width: 100%; padding: .38rem .55rem; border-radius: .7rem; color: var(--accent2); background: var(--accent2-soft); font-size: 11px; font-weight: 600; }
+        .document-chip .document-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; }
+        .tool-card { text-align: left; padding: 1rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--surface); transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+        .tool-card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 10px 24px rgba(74, 45, 29, .08); }
+        .tool-icon { width: 2.25rem; height: 2.25rem; display: inline-flex; align-items: center; justify-content: center; border-radius: .75rem; background: var(--accent-soft); color: var(--accent); }
+        .attachment-menu { position: absolute; bottom: calc(100% + .65rem); left: 0; width: 220px; padding: .45rem; border: 1px solid var(--border); border-radius: .9rem; background: var(--surface); box-shadow: 0 16px 38px rgba(55, 36, 24, .16); }
+        .attachment-option { width: 100%; display: flex; align-items: center; gap: .65rem; padding: .6rem; border-radius: .65rem; text-align: left; transition: background .15s ease; }
+        .attachment-option:hover { background: var(--accent-soft); }
+        .attachment-option i { width: 1.25rem; color: var(--accent); text-align: center; }
+    </style>
+</head>
+<body class="min-h-screen flex app-shell" data-theme="light">
+
+    <aside class="w-72 border-r hidden md:flex flex-col justify-between p-3" style="border-color: var(--border);">
+        <div class="min-h-0 flex flex-col flex-1">
+            <div class="flex items-center gap-2.5 px-2 py-3 mb-2">
+                <div class="w-7 h-7 rounded-md flex items-center justify-center" style="background: var(--accent);">
+                    <i class="fa-solid fa-brain text-xs text-white"></i>
+                </div>
+                <div>
+                    <h2 class="font-semibold text-sm leading-tight">GenAI Agent</h2>
+                    <span class="text-[11px]" style="color: var(--text-muted);">v1.2 · Gemini 3.1 + RAG</span>
+                </div>
+            </div>
+
+            <button id="new-chat-btn" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium mb-3 border transition sidebar-item" style="border-color: var(--border);">
+                <i class="fa-solid fa-plus text-xs"></i>
+                New chat
+            </button>
+
+            <div id="history-list" class="space-y-0.5 text-sm overflow-y-auto flex-1" style="color: var(--text-muted);"></div>
+        </div>
+
+        <div class="border-t pt-2 mt-2" style="border-color: var(--border);">
+            <button id="settings-btn" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm sidebar-item">
+                <i class="fa-solid fa-sliders text-xs"></i>
+                Settings
+            </button>
+            <button id="theme-toggle-btn" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm sidebar-item">
+                <i class="fa-solid fa-moon text-xs" id="theme-icon"></i>
+                <span id="theme-label">Dark mode</span>
+            </button>
+            <div class="text-[11px] px-3 pt-2" style="color: var(--text-muted);">IBM SkillsBuild Project Portfolio</div>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-screen relative">
+        <header class="border-b px-6 py-3.5 flex justify-between items-center relative z-10" style="border-color: var(--border); background: rgba(255,255,255,.38); backdrop-filter: blur(14px);">
+            <div>
+                <h1 class="text-sm font-semibold">Your AI workspace</h1>
+                <p class="text-[11px] mt-0.5" style="color: var(--text-muted);">Ask, create, and search your documents.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <div id="model-badge" class="text-[11px] px-2.5 py-1 rounded-full border font-mono" style="color: var(--accent2); border-color: var(--accent2-soft); background: var(--accent2-soft);">
+                    gemini-3.1-flash-lite
+                </div>
+                <div class="text-[11px] px-2.5 py-1 rounded-full border" style="color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft);">
+                    Local Testing
+                </div>
+            </div>
+        </header>
+
+        <div id="chat-box" class="flex-1 overflow-y-auto px-6 py-8 relative">
+            <div class="max-w-3xl mx-auto space-y-8 relative z-10" id="messages-wrap"></div>
+        </div>
+
+        <div class="px-6 pb-5 pt-2 relative z-10">
+            <form id="chat-form" class="max-w-3xl mx-auto">
+                <div id="drop-zone" class="composer relative rounded-2xl border px-2.5 py-2 transition" style="border-color: var(--border); background: var(--surface);">
+                    <input type="file" id="pdf-file-input" accept=".pdf,image/jpeg,image/png,image/webp" class="hidden">
+                    <div id="active-doc-pill" class="hidden px-1 pb-2"></div>
+                    <div class="flex items-end gap-1.5">
+                    <button type="button" id="upload-btn" class="icon-button flex-shrink-0" title="Attach a PDF or image" aria-label="Attach a PDF or image">
+                        <i class="fa-solid fa-paperclip text-sm"></i>
+                    </button>
+                    <div id="attachment-menu" class="attachment-menu hidden" role="menu" aria-label="Add context">
+                        <button type="button" class="attachment-option" data-upload-kind="pdf" role="menuitem"><i class="fa-solid fa-file-pdf"></i><span><span class="block text-xs font-semibold">PDF document</span><span class="block text-[11px]" style="color: var(--text-muted);">Index it for RAG</span></span></button>
+                        <button type="button" class="attachment-option" data-upload-kind="image" role="menuitem"><i class="fa-solid fa-image"></i><span><span class="block text-xs font-semibold">Photo or image</span><span class="block text-[11px]" style="color: var(--text-muted);">Analyze it in chat</span></span></button>
+                        <button type="button" id="add-note-btn" class="attachment-option" role="menuitem"><i class="fa-solid fa-note-sticky"></i><span><span class="block text-xs font-semibold">Text note</span><span class="block text-[11px]" style="color: var(--text-muted);">Add notes to your RAG context</span></span></button>
+                    </div>
+                    <textarea id="user-input" required rows="1" placeholder="Message GenAI Agent…"
+                        class="flex-1 resize-none bg-transparent outline-none text-[15px] max-h-40 py-1.5 px-1"></textarea>
+                    <span id="char-count" class="text-[11px] mb-2" style="color: var(--text-muted);"></span>
+                    <button type="submit" id="send-btn"
+                        class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition disabled:opacity-40"
+                        style="background: var(--accent); color: white;">
+                        <i class="fa-solid fa-arrow-up text-xs" id="send-icon"></i>
+                    </button>
+                    </div>
+                    <div id="upload-status" class="hidden text-[11px] px-1 pt-1.5" aria-live="polite"></div>
+                </div>
+                <p class="text-center text-[11px] mt-2.5" style="color: var(--text-muted);">
+                    Attach a PDF for RAG or an image for visual analysis. Shift+Enter for a new line.
+                </p>
+            </form>
+        </div>
+    </main>
+
+    <!-- Settings modal -->
+    <div id="settings-modal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50">
+        <div class="settings-panel w-80 rounded-2xl border p-5 shadow-xl" style="background: var(--surface); border-color: var(--border);">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-semibold text-sm">Settings</h3>
+                <button id="settings-close" class="text-sm" style="color: var(--text-muted);"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <label class="text-xs font-medium" style="color: var(--text-muted);">Model</label>
+            <select id="model-select" class="w-full mt-1 mb-4 px-3 py-2 rounded-lg border text-sm bg-transparent" style="border-color: var(--border);">
+                <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+                <option value="gemini-3.1-flash">gemini-3.1-flash</option>
+                <option value="gemini-3.1-pro">gemini-3.1-pro</option>
+            </select>
+            <label class="text-xs font-medium flex justify-between" style="color: var(--text-muted);">
+                Temperature <span id="temp-value">0.7</span>
+            </label>
+            <input type="range" id="temp-slider" min="0" max="1.5" step="0.1" value="0.7" class="w-full mt-1">
+            <button id="settings-save" class="w-full mt-5 py-2 rounded-lg text-sm font-medium text-white" style="background: var(--accent);">
+                Save
+            </button>
+        </div>
+    </div>
+
+    <div id="note-modal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50">
+        <div class="settings-panel w-[min(92vw,30rem)] rounded-2xl border p-5 shadow-xl" style="background: var(--surface); border-color: var(--border);">
+            <div class="flex justify-between items-center mb-1">
+                <h3 class="font-semibold text-sm">Add text to RAG</h3>
+                <button id="note-close" type="button" class="text-sm" style="color: var(--text-muted);" aria-label="Close note"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-xs mb-4" style="color: var(--text-muted);">Save a pasted note, brief, or research snippet as retrievable context.</p>
+            <input id="note-name" class="w-full px-3 py-2 rounded-lg border text-sm bg-transparent mb-2" style="border-color: var(--border);" placeholder="Note title (optional)">
+            <textarea id="note-text" rows="6" class="w-full resize-none px-3 py-2 rounded-lg border text-sm bg-transparent outline-none" style="border-color: var(--border);" placeholder="Paste or write your note here..."></textarea>
+            <p id="note-error" class="hidden text-xs mt-2" style="color: #C0392B;"></p>
+            <button id="note-save" type="button" class="w-full mt-4 py-2 rounded-lg text-sm font-medium text-white" style="background: var(--accent);">Save to RAG</button>
+        </div>
+    </div>
+
+    <script>
+        marked.setOptions({ breaks: true, gfm: true });
+
+        const els = {
+            form: document.getElementById('chat-form'),
+            input: document.getElementById('user-input'),
+            chatBox: document.getElementById('chat-box'),
+            messagesWrap: document.getElementById('messages-wrap'),
+            sendBtn: document.getElementById('send-btn'),
+            sendIcon: document.getElementById('send-icon'),
+            charCount: document.getElementById('char-count'),
+            historyList: document.getElementById('history-list'),
+            newChatBtn: document.getElementById('new-chat-btn'),
+            themeToggle: document.getElementById('theme-toggle-btn'),
+            themeIcon: document.getElementById('theme-icon'),
+            themeLabel: document.getElementById('theme-label'),
+            settingsBtn: document.getElementById('settings-btn'),
+            settingsModal: document.getElementById('settings-modal'),
+            settingsClose: document.getElementById('settings-close'),
+            settingsSave: document.getElementById('settings-save'),
+            modelSelect: document.getElementById('model-select'),
+            tempSlider: document.getElementById('temp-slider'),
+            tempValue: document.getElementById('temp-value'),
+            modelBadge: document.getElementById('model-badge'),
+            dropZone: document.getElementById('drop-zone'),
+            dropZoneLabel: document.getElementById('drop-zone-label'),
+            pdfInput: document.getElementById('pdf-file-input'),
+            uploadBtn: document.getElementById('upload-btn'),
+            attachmentMenu: document.getElementById('attachment-menu'),
+            addNoteBtn: document.getElementById('add-note-btn'),
+            uploadStatus: document.getElementById('upload-status'),
+            activeDocPill: document.getElementById('active-doc-pill'),
+            noteModal: document.getElementById('note-modal'),
+            noteClose: document.getElementById('note-close'),
+            noteName: document.getElementById('note-name'),
+            noteText: document.getElementById('note-text'),
+            noteError: document.getElementById('note-error'),
+            noteSave: document.getElementById('note-save'),
+        };
+
+        // ---------- Persistent state ----------
+        const STORAGE_KEY = 'genai_agent_chats_v1';
+        const SETTINGS_KEY = 'genai_agent_settings_v1';
+        const THEME_KEY = 'genai_agent_theme_v1';
+
+        let state = {
+            chats: JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'),
+            currentId: null,
+        };
+        let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null') || {
+            model: 'gemini-3.1-flash-lite',
+            temperature: 0.7,
+        };
+        let abortController = null;
+        let isStreaming = false;
+
+        function persistChats() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.chats)); }
+        function persistSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+
+        function createChat() {
+            const id = 'c_' + Date.now();
+            state.chats[id] = { id, title: 'New chat', messages: [] };
+            state.currentId = id;
+            persistChats();
+            renderHistory();
+            renderMessages();
+        }
+
+        function startGuidedChat(title, welcome) {
+            if (isStreaming && abortController) abortController.abort();
+            createChat();
+            const chat = currentChat();
+            chat.title = title;
+            chat.messages.push({ role: 'assistant', text: welcome });
+            persistChats();
+            renderHistory();
+            renderMessages();
+        }
+
+        function switchChat(id) {
+            state.currentId = id;
+            renderHistory();
+            renderMessages();
+        }
+
+        function deleteChat(id, e) {
+            e.stopPropagation();
+            delete state.chats[id];
+            persistChats();
+            if (state.currentId === id) {
+                const remaining = Object.keys(state.chats);
+                if (remaining.length) switchChat(remaining[remaining.length - 1]);
+                else createChat();
+            } else {
+                renderHistory();
+            }
+        }
+
+        function renderHistory() {
+            const ids = Object.keys(state.chats).sort((a, b) => b.localeCompare(a));
+            els.historyList.innerHTML = ids.map(id => {
+                const chat = state.chats[id];
+                const active = id === state.currentId ? 'active' : '';
+                return `
+                    <div class="sidebar-item ${active} group flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer" data-id="${id}">
+                        <span class="truncate">${escapeHtml(chat.title)}</span>
+                        <button class="delete-chat opacity-0 group-hover:opacity-100 text-xs ml-2" data-id="${id}">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            els.historyList.querySelectorAll('.sidebar-item').forEach(node => {
+                node.addEventListener('click', () => switchChat(node.dataset.id));
+            });
+            els.historyList.querySelectorAll('.delete-chat').forEach(node => {
+                node.addEventListener('click', (e) => deleteChat(node.dataset.id, e));
+            });
+        }
+
+        function currentChat() { return state.chats[state.currentId]; }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function attachCodeCopyButtons(container) {
+            container.querySelectorAll('pre').forEach((pre) => {
+                if (pre.querySelector('.code-copy-btn')) return;
+                const btn = document.createElement('button');
+                btn.className = 'code-copy-btn';
+                btn.type = 'button';
+                btn.innerText = 'Copy';
+                btn.addEventListener('click', () => {
+                    const code = pre.querySelector('code');
+                    navigator.clipboard.writeText(code ? code.innerText : pre.innerText);
+                    btn.innerText = 'Copied';
+                    setTimeout(() => (btn.innerText = 'Copy'), 1200);
+                });
+                pre.appendChild(btn);
+            });
+        }
+
+        function auroraBackdrop() {
+            return `
+                <div class="aurora-wrap">
+                    <div class="aurora-blob aurora-1"></div>
+                    <div class="aurora-blob aurora-2"></div>
+                    <div class="aurora-blob aurora-3"></div>
+                </div>
+            `;
+        }
+
+        function emptyStateHtml() {
+            const suggestions = [
+                'Explain a concept simply',
+                'Write and debug some code',
+                'Summarize my uploaded document',
+                'Brainstorm ideas with me',
+            ];
+            const workspaces = [
+                ['fa-file-user', 'Resume builder', 'Build an ATS-ready resume from your real experience.', 'Let’s build your resume. What role are you targeting, and what is your most recent work experience?'],
+                ['fa-pen-nib', 'Essay writer', 'Plan, draft, and refine a well-structured essay.', 'Let’s start your essay. What is the topic, your study level, and the required word count?'],
+                ['fa-envelope', 'Email assistant', 'Write clear, polished emails for any situation.', 'I’ll help draft the email. Who is it for, what do you need to say, and what tone should it have?'],
+                ['fa-wand-magic-sparkles', 'Prompt generator', 'Turn a rough idea into a high-quality AI prompt.', 'Tell me what you want an AI to help with, who the output is for, and your preferred format.'],
+                ['fa-heart-pulse', 'Health guide', 'Explore general wellness information safely.', 'I can share general wellness information. What would you like to discuss? For urgent symptoms, please contact a qualified professional.'],
+                ['fa-graduation-cap', 'Study coach', 'Create plans, revision notes, and practice quizzes.', 'What subject are you studying, what is your current level, and when is your next exam or deadline?'],
+                ['fa-trophy', 'Sports analyst', 'Discuss training, matches, players, and sports ideas.', 'Which sport or team would you like to discuss, and are you looking for analysis, training advice, or current results?'],
+            ];
+            return `
+                ${auroraBackdrop()}
+                <div class="relative z-10 flex flex-col items-center text-center min-h-full py-8">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-4" style="background: var(--accent);">
+                        <i class="fa-solid fa-brain text-white text-lg"></i>
+                    </div>
+                    <h2 class="text-xl font-semibold mb-1">What can I help with?</h2>
+                    <p class="text-sm mb-6" style="color: var(--text-muted);">Chat freely, build something useful, or use a PDF or image as context.</p>
+                    <div class="grid grid-cols-2 gap-2 max-w-md w-full px-4">
+                        ${suggestions.map(s => `
+                            <button class="suggestion-chip text-left text-sm px-3.5 py-3 rounded-xl border transition sidebar-item" style="border-color: var(--border);">${s}</button>
+                        `).join('')}
+                    </div>
+                    <section class="w-full max-w-3xl px-4 mt-10 text-left">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-semibold">Start with a workspace</h3>
+                            <span class="text-[11px]" style="color: var(--text-muted);">Choose a tool to prefill your chat</span>
+                        </div>
+                        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            ${workspaces.map(([icon, title, description, welcome]) => `
+                                <button class="tool-card workspace-card" data-title="${title}" data-welcome="${escapeHtml(welcome)}">
+                                    <span class="tool-icon"><i class="fa-solid ${icon}"></i></span>
+                                    <span class="block text-sm font-semibold mt-3">${title}</span>
+                                    <span class="block text-xs leading-5 mt-1" style="color: var(--text-muted);">${description}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </section>
+                </div>
+            `;
+        }
+
+        function messageHtml(msg, isLast) {
+            if (msg.role === 'user') {
+                return `
+                    <div class="flex justify-end msg-enter">
+                        <div class="rounded-2xl px-4 py-2.5 text-[15px] max-w-[80%]" style="background: var(--accent-soft); color: var(--text);">
+                            ${escapeHtml(msg.text)}
+                        </div>
+                    </div>
+                `;
+            }
+            return `
+                <div class="flex gap-3.5 msg-group msg-enter">
+                    <div class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-white text-[11px] font-semibold mt-0.5" style="background: var(--accent);">AI</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="bot-response msg-prose text-[15px] pt-0.5">${marked.parse(msg.text || '')}</div>
+                        <div class="flex gap-3 mt-1.5">
+                            <button class="msg-action-btn copy-msg-btn text-xs" style="color: var(--text-muted);"><i class="fa-solid fa-copy mr-1"></i>Copy</button>
+                            ${isLast ? `<button class="msg-action-btn regen-btn text-xs" style="color: var(--text-muted);"><i class="fa-solid fa-rotate-right mr-1"></i>Regenerate</button>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderMessages() {
+            const chat = currentChat();
+            if (!chat || chat.messages.length === 0) {
+                els.messagesWrap.innerHTML = emptyStateHtml();
+                els.messagesWrap.querySelectorAll('.suggestion-chip').forEach(chip => {
+                    chip.addEventListener('click', () => {
+                        els.input.value = chip.textContent;
+                        els.form.requestSubmit();
+                    });
+                });
+                els.messagesWrap.querySelectorAll('.workspace-card').forEach(card => {
+                    card.addEventListener('click', () => {
+                        startGuidedChat(card.dataset.title, card.dataset.welcome);
+                        els.input.focus();
+                    });
+                });
+                return;
+            }
+            els.messagesWrap.innerHTML = chat.messages.map((m, i) =>
+                messageHtml(m, i === chat.messages.length - 1 && m.role === 'assistant')
+            ).join('');
+            attachCodeCopyButtons(els.messagesWrap);
+            wireMessageActions();
+            els.chatBox.scrollTop = els.chatBox.scrollHeight;
+        }
+
+        function wireMessageActions() {
+            els.messagesWrap.querySelectorAll('.copy-msg-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const text = btn.closest('.msg-group').querySelector('.bot-response').innerText;
+                    navigator.clipboard.writeText(text);
+                    btn.innerHTML = '<i class="fa-solid fa-check mr-1"></i>Copied';
+                    setTimeout(() => (btn.innerHTML = '<i class="fa-solid fa-copy mr-1"></i>Copy'), 1200);
+                });
+            });
+            els.messagesWrap.querySelectorAll('.regen-btn').forEach(btn => {
+                btn.addEventListener('click', () => regenerateLast());
+            });
+        }
+
+        function isNearBottom() {
+            return els.chatBox.scrollHeight - els.chatBox.scrollTop - els.chatBox.clientHeight < 120;
+        }
+
+        function setStreamingUI(streaming) {
+            isStreaming = streaming;
+            els.sendIcon.className = streaming ? 'fa-solid fa-stop text-xs' : 'fa-solid fa-arrow-up text-xs';
+        }
+
+        async function streamResponse(prompt, botMsgObj, botContainerEl) {
+            const responseDiv = botContainerEl.querySelector('.bot-response');
+            responseDiv.classList.add('cursor-blink');
+            responseDiv.innerHTML = `<span class="typing-dots"><span></span><span></span><span></span></span>`;
+
+            const avatar = botContainerEl.querySelector('div');
+            avatar.classList.add('avatar-pulse');
+
+            abortController = new AbortController();
+            setStreamingUI(true);
+
+            let rawText = '';
+            let firstChunk = true;
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        prompt,
+                        model: settings.model,
+                        temperature: settings.temperature,
+                        image_data: selectedImage?.data || null,
+                        image_mime_type: selectedImage?.mimeType || null,
+                    }),
+                    signal: abortController.signal,
+                });
+
+                if (!response.ok || !response.body) throw new Error(`Server responded ${response.status}`);
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const parts = buffer.split('\n\n');
+                    buffer = parts.pop();
+
+                    for (const part of parts) {
+                        if (!part.startsWith('data: ')) continue;
+                        let payload;
+                        try { payload = JSON.parse(part.slice(6)); } catch { continue; }
+
+                        if (payload.type === 'chunk') {
+                            if (firstChunk) { responseDiv.innerHTML = ''; firstChunk = false; }
+                            rawText += payload.text;
+                            responseDiv.innerHTML = marked.parse(rawText);
+                            attachCodeCopyButtons(responseDiv);
+                            if (isNearBottom()) els.chatBox.scrollTop = els.chatBox.scrollHeight;
+                        } else if (payload.type === 'error') {
+                            responseDiv.innerHTML = `<span style="color:#C0392B;">${escapeHtml(payload.message)}</span>`;
+                        }
+                    }
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    responseDiv.innerHTML = `<span style="color:#C0392B;">Error: ${escapeHtml(err.message)}. Check server connection.</span>`;
+                } else if (!rawText) {
+                    responseDiv.innerHTML = `<span style="color: var(--text-muted);">Stopped.</span>`;
+                }
+            } finally {
+                responseDiv.classList.remove('cursor-blink');
+                avatar.classList.remove('avatar-pulse');
+                setStreamingUI(false);
+                abortController = null;
+                botMsgObj.text = rawText;
+                persistChats();
+                renderMessages();
+            }
+        }
+
+        async function sendMessage(userMessage) {
+            const chat = currentChat();
+            chat.messages.push({ role: 'user', text: userMessage });
+            if (chat.messages.length === 1) {
+                chat.title = userMessage.slice(0, 40) + (userMessage.length > 40 ? '…' : '');
+            }
+            const botMsgObj = { role: 'assistant', text: '' };
+            chat.messages.push(botMsgObj);
+            persistChats();
+            renderHistory();
+            renderMessages();
+
+            const botContainerEl = els.messagesWrap.lastElementChild;
+            await streamResponse(userMessage, botMsgObj, botContainerEl);
+        }
+
+        async function regenerateLast() {
+            if (isStreaming) return;
+            const chat = currentChat();
+            const lastAssistantIdx = chat.messages.length - 1;
+            if (chat.messages[lastAssistantIdx]?.role !== 'assistant') return;
+            const lastUserMsg = [...chat.messages].reverse().find(m => m.role === 'user');
+            if (!lastUserMsg) return;
+
+            chat.messages[lastAssistantIdx].text = '';
+            persistChats();
+            renderMessages();
+            const botContainerEl = els.messagesWrap.lastElementChild;
+            await streamResponse(lastUserMsg.text, chat.messages[lastAssistantIdx], botContainerEl);
+        }
+
+        // ---------- Input handling ----------
+        els.input.addEventListener('input', () => {
+            els.input.style.height = 'auto';
+            els.input.style.height = Math.min(els.input.scrollHeight, 160) + 'px';
+            els.charCount.textContent = els.input.value.length > 0 ? els.input.value.length : '';
+        });
+
+        els.input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                els.form.requestSubmit();
+            }
+        });
+
+        els.form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (isStreaming) {
+                if (abortController) abortController.abort();
+                return;
+            }
+            const userMessage = els.input.value.trim();
+            if (!userMessage) return;
+            els.input.value = '';
+            els.input.style.height = 'auto';
+            els.charCount.textContent = '';
+            if (!state.currentId) createChat();
+            sendMessage(userMessage);
+        });
+
+        // ---------- Sidebar / new chat ----------
+        els.newChatBtn.addEventListener('click', () => {
+            if (isStreaming && abortController) abortController.abort();
+            createChat();
+        });
+
+        // ---------- Theme ----------
+        function applyTheme(theme) {
+            document.body.dataset.theme = theme;
+            els.themeIcon.className = theme === 'dark' ? 'fa-solid fa-sun text-xs' : 'fa-solid fa-moon text-xs';
+            els.themeLabel.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+            localStorage.setItem(THEME_KEY, theme);
+        }
+        els.themeToggle.addEventListener('click', () => {
+            applyTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark');
+        });
+
+        // ---------- Settings modal ----------
+        function openSettings() {
+            els.modelSelect.value = settings.model;
+            els.tempSlider.value = settings.temperature;
+            els.tempValue.textContent = settings.temperature;
+            els.settingsModal.classList.remove('hidden');
+            els.settingsModal.classList.add('flex');
+        }
+        function closeSettings() {
+            els.settingsModal.classList.add('hidden');
+            els.settingsModal.classList.remove('flex');
+        }
+        els.settingsBtn.addEventListener('click', openSettings);
+        els.settingsClose.addEventListener('click', closeSettings);
+        els.settingsModal.addEventListener('click', (e) => { if (e.target === els.settingsModal) closeSettings(); });
+        els.tempSlider.addEventListener('input', () => { els.tempValue.textContent = els.tempSlider.value; });
+        els.settingsSave.addEventListener('click', () => {
+            settings.model = els.modelSelect.value;
+            settings.temperature = parseFloat(els.tempSlider.value);
+            persistSettings();
+            els.modelBadge.textContent = settings.model;
+            closeSettings();
+        });
+
+        // ---------- PDF RAG and image analysis uploads ----------
+        let selectedFile = null;
+        let selectedImage = null;
+
+        els.dropZone.addEventListener('dragover', (e) => { e.preventDefault(); els.dropZone.classList.add('drag-over'); });
+        els.dropZone.addEventListener('dragleave', () => els.dropZone.classList.remove('drag-over'));
+        els.dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            els.dropZone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length > 0) handleFileSelect(e.dataTransfer.files[0]);
+        });
+
+        els.pdfInput.addEventListener('change', () => {
+            if (els.pdfInput.files.length > 0) handleFileSelect(els.pdfInput.files[0]);
+        });
+
+        async function handleFileSelect(file) {
+            const isPdf = file.name.toLowerCase().endsWith('.pdf');
+            const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+            if (!isPdf && !imageTypes.includes(file.type)) {
+                els.uploadStatus.textContent = 'Use a PDF, JPG, PNG, or WebP image.';
+                els.uploadStatus.className = 'text-[11px] mt-2';
+                els.uploadStatus.style.color = '#C0392B';
+                els.uploadStatus.classList.remove('hidden');
+                return;
+            }
+            selectedFile = file;
+            selectedImage = null;
+            if (!isPdf) selectedImage = { mimeType: file.type, data: await fileToBase64(file) };
+            uploadDocument();
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        els.uploadBtn.addEventListener('click', () => els.attachmentMenu.classList.toggle('hidden'));
+        document.querySelectorAll('[data-upload-kind]').forEach(button => {
+            button.addEventListener('click', () => {
+                const isPdf = button.dataset.uploadKind === 'pdf';
+                els.pdfInput.accept = isPdf ? '.pdf' : 'image/jpeg,image/png,image/webp';
+                els.attachmentMenu.classList.add('hidden');
+                els.pdfInput.click();
+            });
+        });
+
+        function openNoteModal() {
+            els.attachmentMenu.classList.add('hidden');
+            els.noteError.classList.add('hidden');
+            els.noteModal.classList.remove('hidden');
+            els.noteModal.classList.add('flex');
+            els.noteText.focus();
+        }
+        function closeNoteModal() {
+            els.noteModal.classList.add('hidden');
+            els.noteModal.classList.remove('flex');
+        }
+        els.addNoteBtn.addEventListener('click', openNoteModal);
+        els.noteClose.addEventListener('click', closeNoteModal);
+        els.noteModal.addEventListener('click', (e) => { if (e.target === els.noteModal) closeNoteModal(); });
+        els.noteSave.addEventListener('click', async () => {
+            const text = els.noteText.value.trim();
+            if (!text) {
+                els.noteError.textContent = 'Add some text before saving.';
+                els.noteError.classList.remove('hidden');
+                return;
+            }
+            els.noteSave.disabled = true;
+            els.noteSave.textContent = 'Saving...';
+            try {
+                const res = await fetch('/api/note', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text, name: els.noteName.value.trim() || 'Quick note' }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Unable to save note.');
+                els.uploadStatus.style.color = 'var(--accent2)';
+                els.uploadStatus.textContent = `Note indexed — ${data.chunks} chunks ready.`;
+                els.uploadStatus.classList.remove('hidden');
+                els.activeDocPill.innerHTML = `<span class="document-chip"><i class="fa-solid fa-note-sticky"></i><span class="document-name">${escapeHtml(data.name)}</span><i class="fa-solid fa-circle-check"></i></span>`;
+                els.activeDocPill.classList.remove('hidden');
+                els.noteText.value = '';
+                els.noteName.value = '';
+                closeNoteModal();
+            } catch (err) {
+                els.noteError.textContent = err.message;
+                els.noteError.classList.remove('hidden');
+            } finally {
+                els.noteSave.disabled = false;
+                els.noteSave.textContent = 'Save to RAG';
+            }
+        });
+
+        async function uploadDocument() {
+            if (!selectedFile) return;
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            els.uploadStatus.classList.remove('hidden');
+            els.uploadStatus.style.color = 'var(--text-muted)';
+            els.uploadStatus.innerHTML = `<span class="typing-dots"><span></span><span></span><span></span></span> Indexing document…`;
+            els.uploadBtn.disabled = true;
+            els.uploadBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-sm"></i>';
+
+            try {
+                const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (res.ok) {
+                    els.uploadStatus.style.color = 'var(--accent2)';
+                    els.uploadStatus.textContent = `Indexed — ${data.chunks} chunks ready.`;
+                    const isImage = data.type === 'image';
+                    els.uploadStatus.textContent = isImage ? 'Image ready — ask me anything about it.' : `Indexed — ${data.chunks} chunks ready.`;
+                    const icon = isImage ? 'fa-image' : 'fa-file-lines';
+                    els.activeDocPill.innerHTML = `<span class="document-chip"><i class="fa-solid ${icon}"></i><span class="document-name">${escapeHtml(selectedFile.name)}</span><i class="fa-solid fa-circle-check"></i></span>`;
+                    els.activeDocPill.classList.remove('hidden');
+                } else {
+                    els.uploadStatus.style.color = '#C0392B';
+                    els.uploadStatus.textContent = `Upload failed: ${data.detail || 'unknown error'}`;
+                }
+            } catch (err) {
+                els.uploadStatus.style.color = '#C0392B';
+                els.uploadStatus.textContent = 'Error connecting to server.';
+            } finally {
+                els.uploadBtn.disabled = false;
+                els.uploadBtn.innerHTML = '<i class="fa-solid fa-paperclip text-sm"></i>';
+            }
+        }
+
+        // ---------- Init ----------
+        applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+        els.modelBadge.textContent = settings.model;
+
+        const existingIds = Object.keys(state.chats);
+        if (existingIds.length) {
+            state.currentId = existingIds.sort((a, b) => b.localeCompare(a))[0];
+            renderHistory();
+            renderMessages();
+        } else {
+            createChat();
+        }
+    </script>
+</body>
+</html>
