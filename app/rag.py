@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import hashlib
 import os
 import re
@@ -39,7 +41,7 @@ _reranker: Any = None
 _reranker_attempted = False
 
 _chroma_lock = threading.Lock()
-_chroma_client: chromadb.PersistentClient | None = None
+_chroma_client: Any = None
 
 _bm25_lock = threading.Lock()
 # chat_id -> (ids, docs, metadatas, BM25Okapi)
@@ -94,7 +96,7 @@ def _get_reranker():
     return _reranker
 
 
-def _get_chroma() -> chromadb.PersistentClient:
+def _get_chroma() -> Any:
     global _chroma_client
     if _chroma_client is None:
         with _chroma_lock:
