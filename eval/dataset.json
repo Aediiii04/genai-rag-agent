@@ -1,0 +1,143 @@
+{
+  "description": "Synthetic technical retrieval benchmark mixing exact lexical/code lookups and paraphrased semantic queries with distractor passages.",
+  "passages": [
+    {
+      "title": "stm32_uart_dma",
+      "text": "On the STM32F407VG microcontroller, USART2 sits at peripheral base address 0x40004400 and supports DMA1 Stream 5 (RX) and Stream 6 (TX) up to 4.5 Mbit/s oversampled by 16. Standard console debug runs at 115200 bps, 8N1."
+    },
+    {
+      "title": "stm32_spi_clock",
+      "text": "SPI1 on APB2 runs at up to 42 MHz clock frequency when the system clock is 168 MHz with prescaler /2. Full-duplex transfers use MOSI, MISO, SCK, and active-low NSS."
+    },
+    {
+      "title": "stm32_i2c_pullup",
+      "text": "I2C Fast Mode operates at 400 kHz using open-drain SDA and SCL lines. External pull-up resistors between 2.2 kOhm and 4.7 kOhm are required to keep rise times within specification."
+    },
+    {
+      "title": "gtu_ofdm_lab",
+      "text": "The OFDM wireless trainer lab investigates synchronization requirements using the Schmidl-Cox algorithm for symbol timing acquisition, fractional frequency offset estimation, and integer frequency offset estimation."
+    },
+    {
+      "title": "gtu_cdma_lab",
+      "text": "In DS-CDMA multipath experiments, a single-user RAKE receiver combines delayed signal fingers using Maximal Ratio Combining (MRC) and Equal Gain Combining (EGC) to plot SNR versus BER curves."
+    },
+    {
+      "title": "gtu_scheme_table",
+      "text": "Subject 3171004 Wireless Communication carries 4 credits (L=3, T=0, P=2). Theory marks total 100 (70 ESE + 30 PA) and Practical marks total 50 (30 ESE + 20 PA) for 150 overall marks."
+    },
+    {
+      "title": "gtu_co_weightage",
+      "text": "Course Outcomes weightages: CO-1 radio propagation and cellular design (20%), CO-2 Wi-Fi/WiMAX/SDR trends (10%), CO-3 GSM/CDMA/GPRS standards (25%), CO-4 propagation model selection (20%), CO-5 multiple access TDMA/FDMA/CDMA (25%)."
+    },
+    {
+      "title": "wireless_fading_models",
+      "text": "Multipath radio waves arrive along multiple scattered paths with different delays and phase shifts, producing constructive and destructive interference. Rayleigh distribution models non-line-of-sight envelopes, while Rician distribution includes a dominant line-of-sight component."
+    },
+    {
+      "title": "rag_rrf_formula",
+      "text": "Reciprocal Rank Fusion merges heterogeneous ranked lists by summing 1 / (k + rank_i) across each retriever, typically with smoothing constant k = 60. Unlike raw score averaging, it avoids calibrating incompatible cosine similarity and Okapi BM25 scales."
+    },
+    {
+      "title": "rag_flashrank_rerank",
+      "text": "Cross-encoder reranking scores every (query, passage) pair jointly using full token self-attention rather than compressing them into separate vectors. This raises precision among the top fused candidates before passing context to the LLM."
+    },
+    {
+      "title": "rag_chat_isolation",
+      "text": "Scoping vector store collections and SQLite document records by a hashed session key prevents chunks uploaded in one conversation thread from leaking into unrelated prompts started in a separate thread."
+    },
+    {
+      "title": "fastapi_sse_fallback",
+      "text": "When streaming responses over Server-Sent Events, transient HTTP 429 rate-limit and HTTP 503 overload errors trigger pre-chunk retry and automatic failover down the configured model priority list before emitting a terminal SSE error."
+    },
+    {
+      "title": "ast_safe_math",
+      "text": "Instead of calling Python's unsafe built-in eval(), arithmetic expressions are parsed into an abstract syntax tree (ast.parse in eval mode) and walked against an explicit allowlist of numeric operators and math functions, blocking arbitrary code execution."
+    },
+    {
+      "title": "docker_compose_dist",
+      "text": "Container builds exclude local secrets, virtual environments, and persistent runtime databases using .dockerignore so container images stay reproducible and API credentials are injected exclusively at runtime via environment variables."
+    },
+    {
+      "title": "distractor_clock_theory",
+      "text": "Digital clock distribution networks minimize skew and jitter across synchronous flip-flop stages using PLL synthesis and balanced H-tree routing inside high-speed ASIC floorplans."
+    },
+    {
+      "title": "distractor_eval_metrics",
+      "text": "Standard classification models report accuracy, precision, recall, and F1 score on held-out test sets, while regression pipelines monitor RMSE and MAE across validation folds."
+    }
+  ],
+  "queries": [
+    {
+      "id": "L1",
+      "type": "lexical",
+      "query": "USART2 peripheral base address 0x40004400 on STM32F407VG",
+      "relevant_sources": ["stm32_uart_dma"]
+    },
+    {
+      "id": "L2",
+      "type": "lexical",
+      "query": "Which algorithm handles timing acquisition in OFDM labs (Schmidl-Cox)?",
+      "relevant_sources": ["gtu_ofdm_lab"]
+    },
+    {
+      "id": "L3",
+      "type": "lexical",
+      "query": "What is the ESE and PA marks breakdown for subject 3171004?",
+      "relevant_sources": ["gtu_scheme_table"]
+    },
+    {
+      "id": "L4",
+      "type": "lexical",
+      "query": "SPI1 max clock speed on APB2 with prescaler /2",
+      "relevant_sources": ["stm32_spi_clock"]
+    },
+    {
+      "id": "L5",
+      "type": "lexical",
+      "query": "Which transient HTTP codes trigger automatic model failover: 429 or 503?",
+      "relevant_sources": ["fastapi_sse_fallback"]
+    },
+    {
+      "id": "L6",
+      "type": "lexical",
+      "query": "CO-3 and CO-5 percentage weightage in Course Outcomes",
+      "relevant_sources": ["gtu_co_weightage"]
+    },
+    {
+      "id": "S1",
+      "type": "semantic",
+      "query": "How do you merge rankings from keyword and vector search when their raw scores are on totally different scales?",
+      "relevant_sources": ["rag_rrf_formula"]
+    },
+    {
+      "id": "S2",
+      "type": "semantic",
+      "query": "How do we stop an uploaded file in one thread from contaminating answers in another conversation?",
+      "relevant_sources": ["rag_chat_isolation"]
+    },
+    {
+      "id": "S3",
+      "type": "semantic",
+      "query": "Why do radio signals weaken and fluctuate when bouncing off buildings with no direct path?",
+      "relevant_sources": ["wireless_fading_models"]
+    },
+    {
+      "id": "S4",
+      "type": "semantic",
+      "query": "How can an AI agent compute formulas safely without allowing malicious code injection?",
+      "relevant_sources": ["ast_safe_math"]
+    },
+    {
+      "id": "S5",
+      "type": "semantic",
+      "query": "What technique inspects the question and candidate text side by side to boost top-result precision?",
+      "relevant_sources": ["rag_flashrank_rerank"]
+    },
+    {
+      "id": "S6",
+      "type": "semantic",
+      "query": "Keeping API keys and local database files out of packaged container images",
+      "relevant_sources": ["docker_compose_dist"]
+    }
+  ]
+}
