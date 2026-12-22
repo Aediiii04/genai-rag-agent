@@ -557,6 +557,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         prompt,
+                        chat_id: state.currentId || 'default',
                         model: settings.model,
                         image_data: imageToSend?.data || null,
                         image_mime_type: imageToSend?.mimeType || null,
@@ -799,7 +800,11 @@
                 const res = await fetch('/api/note', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ text, name: els.noteName.value.trim() || 'Quick note' }),
+                    body: JSON.stringify({
+                        text,
+                        name: els.noteName.value.trim() || 'Quick note',
+                        chat_id: state.currentId || 'default',
+                    }),
                 });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.detail || 'Unable to save note.');
@@ -825,6 +830,7 @@
             if (!file || isUploading) return;
             const formData = new FormData();
             formData.append('file', file);
+            formData.append('chat_id', state.currentId || 'default');
 
             isUploading = true;
             els.uploadStatus.classList.remove('hidden');

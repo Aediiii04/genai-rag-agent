@@ -5,7 +5,7 @@ import shutil
 import base64
 import tempfile
 from pathlib import Path
-from fastapi import FastAPI, Request, UploadFile, File, HTTPException
+from fastapi import FastAPI, Request, UploadFile, File, Form, HTTPException
 from fastapi.responses import StreamingResponse, HTMLResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
@@ -43,6 +43,7 @@ RETRYABLE_CODES = {429, 500, 503, 504}
 
 class QueryRequest(BaseModel):
     prompt: str
+    chat_id: str = "default"
     model: str | None = None
     temperature: float | None = None
     image_data: str | None = None
@@ -52,6 +53,7 @@ class QueryRequest(BaseModel):
 class TextNoteRequest(BaseModel):
     text: str
     name: str | None = None
+    chat_id: str = "default"
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -63,7 +65,7 @@ async def read_root(request: Request):
 
 
 @app.post("/api/upload")
-async def upload_file(file: UploadFile = File(...)):
+async def upload_file(file: UploadFile = File(...), chat_id: str = Form("default")):
     file_name = file.filename or "upload"
     is_pdf = file_name.lower().endswith(".pdf")
 
@@ -84,7 +86,7 @@ async def upload_file(file: UploadFile = File(...)):
             temp_path = Path(buffer.name)
             shutil.copyfileobj(file.file, buffer)
 
-        chunks_count = process_pdf(str(temp_path), source_name=file_name)
+        chunks_count = process_pdf(str(temp_path), source_name=file_name, chat_id=chat_id)
         if not chunks_count:
             raise HTTPException(status_code=400, detail="The PDF does not contain extractable text.")
         return {"message": "PDF processed successfully", "type": "pdf", "chunks": chunks_count, "name": file_name}
@@ -103,7 +105,7 @@ async def upload_note(note: TextNoteRequest):
     if not text:
         raise HTTPException(status_code=400, detail="Add some text before saving the note.")
     name = (note.name or "Quick note").strip() or "Quick note"
-    chunks_count = process_text(text, name)
+    chunks_count = process_text(text, name, chat_id=note.chat_id)
     return {"message": "Note indexed successfully", "type": "note", "chunks": chunks_count, "name": name}
 
 
@@ -121,12 +123,13 @@ async def chat_stream(request_data: QueryRequest):
         model_name = request_data.model if request_data.model in ALLOWED_MODELS else DEFAULT_MODEL
         models_to_try = [model_name] + [m for m in FALLBACK_ORDER if m != model_name]
 
-        retrieved_context = get_context(request_data.prompt)
+        retrieved_context = get_context(request_data.prompt, chat_id=request_data.chat_id)
         if retrieved_context:
             final_prompt = (
-                f"Context from uploaded document:\n{retrieved_context}\n\n"
+                f"Context from documents uploaded in this chat:\n{retrieved_context}\n\n"
                 f"User Question: {request_data.prompt}\n"
-                "Answer using the context provided."
+                "If the context above is relevant to the user's question, answer using it. "
+                "Otherwise, ignore the context and answer the question normally."
             )
         else:
             final_prompt = request_data.prompt
