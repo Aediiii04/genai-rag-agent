@@ -19,3 +19,4 @@ node_modules/
 chroma_db/
 *.sqlite3
 README.md
+data/

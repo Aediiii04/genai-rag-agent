@@ -11,3 +11,6 @@ langchain-text-splitters
 langchain-huggingface
 sentence-transformers
 pypdf
+pymupdf>=1.25.0
+rank-bm25>=0.2.2
+flashrank>=0.2.10

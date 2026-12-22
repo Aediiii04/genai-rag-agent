@@ -3,10 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GenAI Agent & RAG Workspace</title>
+    <title>GenAI Agent & RAG Workspace v2</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" crossorigin="anonymous">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" crossorigin="anonymous"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -14,60 +16,91 @@
         :root {
             --bg: #FAF9F6;
             --surface: #FFFFFF;
+            --surface-2: #F4F2EC;
             --border: #E8E5DE;
             --text: #2B2A27;
-            --text-muted: #8A8578;
+            --text-muted: #7C776B;
             --accent: #C2652F;
             --accent2: #2F6F62;
             --accent-soft: #F3E4D8;
             --accent2-soft: #DEEAE6;
+            --danger: #C0392B;
         }
         [data-theme="dark"] {
             --bg: #1B1A17;
             --surface: #232220;
-            --border: #33312C;
+            --surface-2: #2B2925;
+            --border: #36332D;
             --text: #ECE9E2;
-            --text-muted: #8F8A7E;
+            --text-muted: #969083;
             --accent: #E08349;
             --accent2: #4FA795;
             --accent-soft: #3A2A20;
             --accent2-soft: #1E332E;
+            --danger: #E06C5F;
         }
-        * { font-family: 'Inter', sans-serif; }
+        * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
         body { background: var(--bg); color: var(--text); transition: background 0.2s, color 0.2s; }
         .app-shell { background: radial-gradient(circle at 85% 2%, var(--accent-soft), transparent 24rem), var(--bg); }
 
-        #chat-box::-webkit-scrollbar { width: 8px; }
-        #chat-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
-        #chat-box::-webkit-scrollbar-track { background: transparent; }
+        #chat-box::-webkit-scrollbar, #drawer-body::-webkit-scrollbar, #history-list::-webkit-scrollbar { width: 7px; }
+        #chat-box::-webkit-scrollbar-thumb, #drawer-body::-webkit-scrollbar-thumb, #history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+        #chat-box::-webkit-scrollbar-track, #drawer-body::-webkit-scrollbar-track, #history-list::-webkit-scrollbar-track { background: transparent; }
 
-        .msg-prose p { margin-bottom: 0.85em; line-height: 1.7; }
+        .msg-prose p { margin-bottom: 0.8em; line-height: 1.7; }
         .msg-prose p:last-child { margin-bottom: 0; }
-        .msg-prose ul, .msg-prose ol { margin: 0.6em 0 0.85em 1.3em; }
+        .msg-prose ul, .msg-prose ol { margin: 0.55em 0 0.85em 1.3em; list-style: revert; }
         .msg-prose li { margin-bottom: 0.3em; line-height: 1.65; }
         .msg-prose strong { font-weight: 600; }
-        .msg-prose h1, .msg-prose h2, .msg-prose h3 { font-weight: 600; margin: 1em 0 0.5em; }
+        .msg-prose h1, .msg-prose h2, .msg-prose h3 { font-weight: 600; margin: 1em 0 0.45em; }
         .msg-prose h1 { font-size: 1.25em; }
         .msg-prose h2 { font-size: 1.15em; }
         .msg-prose h3 { font-size: 1.05em; }
         .msg-prose a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
         .msg-prose blockquote { border-left: 3px solid var(--border); padding-left: 0.9em; color: var(--text-muted); margin: 0.6em 0; }
+        .msg-prose table { width: 100%; border-collapse: collapse; margin: 0.75em 0; font-size: 0.88em; display: block; overflow-x: auto; }
+        .msg-prose th, .msg-prose td { border: 1px solid var(--border); padding: 0.45em 0.7em; text-align: left; }
+        .msg-prose th { background: var(--surface-2); font-weight: 600; }
         .msg-prose code {
-            background: var(--accent-soft); color: var(--accent); padding: 0.15em 0.4em;
-            border-radius: 5px; font-size: 0.88em; font-family: 'SF Mono', Menlo, monospace;
+            background: var(--accent-soft); color: var(--accent); padding: 0.14em 0.38em;
+            border-radius: 5px; font-size: 0.86em; font-family: ui-monospace, 'SF Mono', Menlo, monospace;
         }
-        .msg-prose pre { background: #201F1C; border-radius: 10px; padding: 0; margin: 0.75em 0; overflow: hidden; position: relative; }
+        .msg-prose pre { background: #1F1E1B; border-radius: 10px; padding: 0; margin: 0.75em 0; overflow: hidden; position: relative; }
         .msg-prose pre code {
             display: block; background: transparent; color: #EDEAE2;
-            padding: 2.6em 1.1em 1.1em; overflow-x: auto; font-size: 0.85em;
-            line-height: 1.6; border-radius: 0;
+            padding: 2.5em 1.05em 1.05em; overflow-x: auto; font-size: 0.84em; line-height: 1.55; border-radius: 0;
         }
         .code-copy-btn {
-            position: absolute; top: 0.6em; right: 0.7em; font-size: 0.72em; color: #B8B3A6;
-            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
-            padding: 0.3em 0.6em; border-radius: 6px; cursor: pointer; transition: all 0.15s;
+            position: absolute; top: 0.55em; right: 0.65em; font-size: 0.72em; color: #B8B3A6;
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+            padding: 0.25em 0.6em; border-radius: 6px; cursor: pointer;
         }
-        .code-copy-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+        .code-copy-btn:hover { background: rgba(255,255,255,0.16); color: #fff; }
+        .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.35em 0; }
+
+        .cite-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 1.35rem; height: 1.18rem; padding: 0 0.32rem; margin: 0 0.1rem;
+            border-radius: 0.38rem; font-size: 0.68rem; font-weight: 700; line-height: 1;
+            vertical-align: super; background: var(--accent2-soft); color: var(--accent2);
+            border: 1px solid color-mix(in srgb, var(--accent2) 28%, transparent);
+            cursor: pointer; transition: transform 0.12s ease, background 0.15s ease;
+        }
+        .cite-badge:hover { background: var(--accent2); color: #fff; transform: translateY(-1px); }
+
+        .source-pill {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            padding: 0.24rem 0.52rem; border-radius: 0.55rem; font-size: 11px;
+            background: var(--surface); border: 1px solid var(--border); color: var(--text);
+            cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .source-pill:hover { border-color: var(--accent2); background: var(--accent2-soft); }
+
+        .trace-pill {
+            display: inline-flex; align-items: center; gap: 0.32rem;
+            padding: 0.2rem 0.48rem; border-radius: 0.48rem; font-size: 10.5px; font-weight: 500;
+            background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border);
+        }
 
         .cursor-blink::after {
             content: '▍'; display: inline-block; color: var(--accent);
@@ -81,17 +114,12 @@
         .sidebar-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
 
         @keyframes riseIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-        .msg-enter { animation: riseIn 0.35s ease-out; }
+        .msg-enter { animation: riseIn 0.28s ease-out; }
 
         .aurora-wrap { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
-        .aurora-blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: 0.35; will-change: transform; }
-        .aurora-1 { width: 420px; height: 420px; background: var(--accent); top: -10%; left: 10%; animation: drift1 18s ease-in-out infinite; }
-        .aurora-2 { width: 380px; height: 380px; background: var(--accent2); bottom: -15%; right: 8%; animation: drift2 22s ease-in-out infinite; }
-        .aurora-3 { width: 300px; height: 300px; background: var(--accent2); top: 20%; right: 25%; animation: drift3 26s ease-in-out infinite; opacity: 0.2; }
-        @keyframes drift1 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(60px,40px) scale(1.1); } }
-        @keyframes drift2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-50px,-30px) scale(1.15); } }
-        @keyframes drift3 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-40px) scale(0.9); } }
-        @media (prefers-reduced-motion: reduce) { .aurora-1, .aurora-2, .aurora-3 { animation: none; } }
+        .aurora-blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: 0.28; }
+        .aurora-1 { width: 420px; height: 420px; background: var(--accent); top: -10%; left: 10%; }
+        .aurora-2 { width: 380px; height: 380px; background: var(--accent2); bottom: -15%; right: 8%; }
 
         .avatar-pulse { position: relative; }
         .avatar-pulse::before {
@@ -110,39 +138,58 @@
 
         .msg-action-btn { opacity: 0; transition: opacity 0.15s; }
         .msg-group:hover .msg-action-btn { opacity: 1; }
+        @media (hover: none) { .msg-action-btn { opacity: 1; } }
 
-        .modal-backdrop { background: rgba(0,0,0,0.35); backdrop-filter: blur(2px); }
-        .settings-panel { animation: riseIn 0.2s ease-out; }
-
-        .composer { box-shadow: 0 12px 36px rgba(74, 45, 29, 0.08); }
-        .composer:focus-within { border-color: var(--accent) !important; box-shadow: 0 12px 38px rgba(194, 101, 47, 0.15); }
+        .modal-backdrop { background: rgba(0,0,0,0.45); backdrop-filter: blur(3px); }
+        .panel-enter { animation: riseIn 0.2s ease-out; }
+        .composer { box-shadow: 0 10px 30px rgba(74, 45, 29, 0.08); }
+        .composer:focus-within { border-color: var(--accent) !important; box-shadow: 0 10px 34px rgba(194, 101, 47, 0.14); }
         .composer.drag-over { border-color: var(--accent) !important; background: var(--accent-soft) !important; }
-        .icon-button { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; transition: 0.18s ease; color: var(--text-muted); }
+        .icon-button { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; transition: 0.16s ease; color: var(--text-muted); }
         .icon-button:hover { background: var(--accent-soft); color: var(--accent); }
-        .icon-button:focus-visible, .suggestion-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-        .document-chip { display: inline-flex; align-items: center; gap: .45rem; max-width: 100%; padding: .38rem .55rem; border-radius: .7rem; color: var(--accent2); background: var(--accent2-soft); font-size: 11px; font-weight: 600; }
-        .document-chip .document-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; }
-        .tool-card { text-align: left; padding: 1rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--surface); transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
-        .tool-card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 10px 24px rgba(74, 45, 29, .08); }
-        .tool-icon { width: 2.25rem; height: 2.25rem; display: inline-flex; align-items: center; justify-content: center; border-radius: .75rem; background: var(--accent-soft); color: var(--accent); }
-        .attachment-menu { position: absolute; bottom: calc(100% + .65rem); left: 0; width: 220px; padding: .45rem; border: 1px solid var(--border); border-radius: .9rem; background: var(--surface); box-shadow: 0 16px 38px rgba(55, 36, 24, .16); }
-        .attachment-option { width: 100%; display: flex; align-items: center; gap: .65rem; padding: .6rem; border-radius: .65rem; text-align: left; transition: background .15s ease; }
+        .header-pill {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            padding: 0.4rem 0.72rem; border-radius: 0.65rem; font-size: 12px; font-weight: 500;
+            border: 1px solid var(--border); background: var(--surface); color: var(--text);
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .header-pill:hover { border-color: var(--accent); background: var(--accent-soft); }
+        .document-chip { display: inline-flex; align-items: center; gap: .45rem; max-width: 100%; padding: .34rem .55rem; border-radius: .65rem; color: var(--accent2); background: var(--accent2-soft); font-size: 11px; font-weight: 600; }
+        .document-chip .document-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 210px; }
+        .tool-card { text-align: left; padding: 0.95rem; border: 1px solid var(--border); border-radius: 0.95rem; background: var(--surface); transition: transform .16s ease, border-color .16s ease; }
+        .tool-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+        .tool-icon { width: 2.15rem; height: 2.15rem; display: inline-flex; align-items: center; justify-content: center; border-radius: .7rem; background: var(--accent-soft); color: var(--accent); }
+        .attachment-menu { position: absolute; bottom: calc(100% + .6rem); left: 0; width: 230px; padding: .4rem; border: 1px solid var(--border); border-radius: .85rem; background: var(--surface); box-shadow: 0 16px 38px rgba(0, 0, 0, .18); z-index: 30; }
+        .attachment-option { width: 100%; display: flex; align-items: center; gap: .6rem; padding: .55rem; border-radius: .6rem; text-align: left; }
         .attachment-option:hover { background: var(--accent-soft); }
-        .attachment-option i { width: 1.25rem; color: var(--accent); text-align: center; }
+        .attachment-option i { width: 1.2rem; color: var(--accent); text-align: center; }
+        .evidence-card { border: 1px solid var(--border); border-radius: 0.85rem; background: var(--surface); padding: 0.8rem; transition: border-color 0.2s, box-shadow 0.2s; }
+        .evidence-card.highlight { border-color: var(--accent2); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent2) 25%, transparent); }
+        .score-chip { font-size: 10.5px; padding: 0.16rem 0.42rem; border-radius: 0.4rem; background: var(--surface-2); border: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+        .type-tag { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.12rem 0.4rem; border-radius: 0.35rem; background: var(--accent-soft); color: var(--accent); }
+        .type-tag.table { background: var(--accent2-soft); color: var(--accent2); }
+        .app-header { background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(14px); }
     </style>
 </head>
-<body class="min-h-screen flex app-shell" data-theme="light">
+<body class="min-h-screen h-screen flex overflow-hidden app-shell" data-theme="dark">
 
-    <aside class="w-72 border-r hidden md:flex flex-col justify-between p-3" style="border-color: var(--border);">
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-black/40 z-30 hidden md:hidden"></div>
+
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-72 -translate-x-full md:translate-x-0 transition-transform duration-200 border-r flex flex-col justify-between p-3" style="border-color: var(--border); background: var(--surface);">
         <div class="min-h-0 flex flex-col flex-1">
-            <div class="flex items-center gap-2.5 px-2 py-3 mb-2">
-                <div class="w-7 h-7 rounded-md flex items-center justify-center" style="background: var(--accent);">
-                    <i class="fa-solid fa-brain text-xs text-white"></i>
+            <div class="flex items-center justify-between px-2 py-2.5 mb-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-md flex items-center justify-center" style="background: var(--accent);">
+                        <i class="fa-solid fa-brain text-xs text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-semibold text-sm leading-tight">GenAI Agent</h2>
+                        <span class="text-[11px]" style="color: var(--text-muted);">v2.0 · Hybrid RAG + Rerank</span>
+                    </div>
                 </div>
-                <div>
-                    <h2 class="font-semibold text-sm leading-tight">GenAI Agent</h2>
-                    <span class="text-[11px]" style="color: var(--text-muted);">v1.2 · Gemini 4 + RAG</span>
-                </div>
+                <button id="sidebar-close-btn" class="md:hidden icon-button" aria-label="Close sidebar"><i class="fa-solid fa-xmark text-sm"></i></button>
             </div>
 
             <button id="new-chat-btn" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium mb-3 border transition sidebar-item" style="border-color: var(--border);">
@@ -150,7 +197,7 @@
                 New chat
             </button>
 
-            <div id="history-list" class="space-y-0.5 text-sm overflow-y-auto flex-1" style="color: var(--text-muted);"></div>
+            <div id="history-list" class="space-y-0.5 text-sm overflow-y-auto flex-1 pr-0.5" style="color: var(--text-muted);"></div>
         </div>
 
         <div class="border-t pt-2 mt-2" style="border-color: var(--border);">
@@ -159,42 +206,60 @@
                 Settings
             </button>
             <button id="theme-toggle-btn" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm sidebar-item">
-                <i class="fa-solid fa-moon text-xs" id="theme-icon"></i>
-                <span id="theme-label">Dark mode</span>
+                <i class="fa-solid fa-sun text-xs" id="theme-icon"></i>
+                <span id="theme-label">Light mode</span>
             </button>
-            <div class="text-[11px] px-3 pt-2" style="color: var(--text-muted);">IBM SkillsBuild Project Portfolio</div>
+            <div class="text-[10.5px] px-3 pt-2" style="color: var(--text-muted);">SQLite · ChromaDB · BM25 · FlashRank</div>
         </div>
     </aside>
 
-    <main class="flex-1 flex flex-col h-screen relative">
-        <header class="border-b px-6 py-3.5 flex justify-between items-center relative z-10" style="border-color: var(--border); background: rgba(255,255,255,.38); backdrop-filter: blur(14px);">
-            <div>
-                <h1 class="text-sm font-semibold">Your AI workspace</h1>
-                <p class="text-[11px] mt-0.5" style="color: var(--text-muted);">Ask, create, and search your documents.</p>
+    <!-- Main Chat Column -->
+    <main class="flex-1 flex flex-col min-w-0 h-screen relative">
+        <header class="app-header border-b px-4 md:px-6 py-3 flex justify-between items-center gap-3 relative z-10" style="border-color: var(--border);">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button id="sidebar-open-btn" class="md:hidden icon-button flex-shrink-0" aria-label="Open chats"><i class="fa-solid fa-bars text-sm"></i></button>
+                <div class="min-w-0">
+                    <h1 id="chat-header-title" class="text-sm font-semibold truncate">Your AI workspace</h1>
+                    <p id="mode-subtitle" class="text-[11px] truncate" style="color: var(--text-muted);">Hybrid RRF + FlashRank · Top 5</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <button id="docs-btn" class="header-pill" type="button" title="Manage documents in this chat">
+                    <i class="fa-solid fa-folder-open text-xs" style="color: var(--accent2);"></i>
+                    <span class="hidden sm:inline">Docs</span>
+                    <span id="docs-count-badge" class="text-[10.5px] font-bold px-1.5 py-0.5 rounded-full" style="background: var(--accent2-soft); color: var(--accent2);">0</span>
+                </button>
+                <button id="evidence-toggle-btn" class="header-pill" type="button" title="Toggle evidence & retrieval trace drawer">
+                    <i class="fa-solid fa-magnifying-glass-chart text-xs" style="color: var(--accent);"></i>
+                    <span class="hidden sm:inline">Evidence</span>
+                </button>
             </div>
         </header>
 
-        <div id="chat-box" class="flex-1 overflow-y-auto px-6 py-8 relative">
-            <div class="max-w-3xl mx-auto space-y-8 relative z-10" id="messages-wrap"></div>
+        <div id="chat-box" class="flex-1 overflow-y-auto px-4 md:px-6 py-6 relative">
+            <div class="max-w-3xl mx-auto space-y-7 relative z-10" id="messages-wrap"></div>
         </div>
 
-        <div class="px-6 pb-5 pt-2 relative z-10">
+        <div class="px-4 md:px-6 pb-4 pt-2 relative z-10">
             <form id="chat-form" class="max-w-3xl mx-auto">
                 <div id="drop-zone" class="composer relative rounded-2xl border px-2.5 py-2 transition" style="border-color: var(--border); background: var(--surface);">
                     <input type="file" id="pdf-file-input" accept=".pdf,image/jpeg,image/png,image/webp" class="hidden">
-                    <div id="active-doc-pill" class="hidden px-1 pb-2"></div>
+
+                    <!-- Staged image + active document filter row -->
+                    <div id="composer-chips" class="hidden flex flex-wrap items-center gap-2 px-1 pb-2"></div>
+
                     <div class="flex items-end gap-1.5">
-                        <button type="button" id="upload-btn" class="icon-button flex-shrink-0" title="Attach a PDF or image" aria-label="Attach a PDF or image">
+                        <button type="button" id="upload-btn" class="icon-button flex-shrink-0" title="Add PDF, image, or text note" aria-label="Add context">
                             <i class="fa-solid fa-paperclip text-sm"></i>
                         </button>
-                        <div id="attachment-menu" class="attachment-menu hidden" role="menu" aria-label="Add context">
-                            <button type="button" class="attachment-option" data-upload-kind="pdf" role="menuitem"><i class="fa-solid fa-file-pdf"></i><span><span class="block text-xs font-semibold">PDF document</span><span class="block text-[11px]" style="color: var(--text-muted);">Index it for RAG</span></span></button>
-                            <button type="button" class="attachment-option" data-upload-kind="image" role="menuitem"><i class="fa-solid fa-image"></i><span><span class="block text-xs font-semibold">Photo or image</span><span class="block text-[11px]" style="color: var(--text-muted);">Analyze it in chat</span></span></button>
-                            <button type="button" id="add-note-btn" class="attachment-option" role="menuitem"><i class="fa-solid fa-note-sticky"></i><span><span class="block text-xs font-semibold">Text note</span><span class="block text-[11px]" style="color: var(--text-muted);">Add notes to your RAG context</span></span></button>
+                        <div id="attachment-menu" class="attachment-menu hidden" role="menu">
+                            <button type="button" class="attachment-option" data-upload-kind="pdf" role="menuitem"><i class="fa-solid fa-file-pdf"></i><span><span class="block text-xs font-semibold">PDF document</span><span class="block text-[11px]" style="color: var(--text-muted);">Tables, text & OCR → RAG</span></span></button>
+                            <button type="button" class="attachment-option" data-upload-kind="image" role="menuitem"><i class="fa-solid fa-image"></i><span><span class="block text-xs font-semibold">Photo or image</span><span class="block text-[11px]" style="color: var(--text-muted);">Analyze with Gemini Vision</span></span></button>
+                            <button type="button" id="add-note-btn" class="attachment-option" role="menuitem"><i class="fa-solid fa-note-sticky"></i><span><span class="block text-xs font-semibold">Text note</span><span class="block text-[11px]" style="color: var(--text-muted);">Index snippet into this chat</span></span></button>
                         </div>
-                        <textarea id="user-input" required rows="1" placeholder="Message GenAI Agent…"
+                        <textarea id="user-input" required rows="1" placeholder="Ask about your documents or chat freely…"
                             class="flex-1 resize-none bg-transparent outline-none text-[15px] max-h-40 py-1.5 px-1"></textarea>
-                        <span id="char-count" class="text-[11px] mb-2" style="color: var(--text-muted);"></span>
+                        <span id="char-count" class="text-[11px] mb-2 hidden sm:inline" style="color: var(--text-muted);"></span>
                         <button type="submit" id="send-btn"
                             class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition disabled:opacity-40"
                             style="background: var(--accent); color: white;">
@@ -203,68 +268,149 @@
                     </div>
                     <div id="upload-status" class="hidden text-[11px] px-1 pt-1.5" aria-live="polite"></div>
                 </div>
-                <p class="text-center text-[11px] mt-2.5" style="color: var(--text-muted);">
-                    Attach a PDF for RAG or an image for visual analysis. Shift+Enter for a new line.
+                <p class="text-center text-[10.5px] mt-2" style="color: var(--text-muted);">
+                    PDFs & notes persist per chat in SQLite + ChromaDB. Click <strong>[S1]</strong> citations to inspect scores & pages.
                 </p>
             </form>
         </div>
     </main>
 
-    <div id="settings-modal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50">
-        <div class="settings-panel w-80 rounded-2xl border p-5 shadow-xl" style="background: var(--surface); border-color: var(--border);">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="font-semibold text-sm">Settings</h3>
-                <button id="settings-close" type="button" class="text-sm" style="color: var(--text-muted);" aria-label="Close settings"><i class="fa-solid fa-xmark"></i></button>
+    <!-- Right Slide-over Drawer (Docs OR Evidence & Scores) -->
+    <aside id="right-drawer" class="hidden fixed xl:static inset-y-0 right-0 z-30 w-[min(92vw,24rem)] border-l flex flex-col" style="border-color: var(--border); background: var(--surface);">
+        <div class="px-4 py-3 border-b flex items-center justify-between" style="border-color: var(--border);">
+            <div class="flex items-center gap-2">
+                <button id="drawer-tab-evidence" type="button" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg" style="background: var(--accent-soft); color: var(--accent);">Evidence</button>
+                <button id="drawer-tab-docs" type="button" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg" style="color: var(--text-muted);">Documents</button>
             </div>
-            <label for="model-select" class="text-xs font-medium" style="color: var(--text-muted);">Model (Free Tier)</label>
-            <select id="model-select" class="w-full mt-1 mb-3 px-3 py-2 rounded-lg border text-sm" style="border-color: var(--border); background: var(--surface); color: var(--text);">
+            <button id="drawer-close-btn" type="button" class="icon-button" aria-label="Close drawer"><i class="fa-solid fa-xmark text-sm"></i></button>
+        </div>
+        <div id="drawer-body" class="flex-1 overflow-y-auto p-4 space-y-3 text-xs"></div>
+    </aside>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50 p-4">
+        <div class="panel-enter w-full max-w-sm rounded-2xl border p-5 shadow-xl" style="background: var(--surface); border-color: var(--border);">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-semibold text-sm">Workspace Settings</h3>
+                <button id="settings-close" type="button" class="icon-button" aria-label="Close settings"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <label for="model-select" class="text-xs font-medium block mb-1" style="color: var(--text-muted);">LLM Model (Auto-fallback enabled)</label>
+            <select id="model-select" class="w-full mb-3.5 px-3 py-2 rounded-lg border text-sm" style="border-color: var(--border); background: var(--surface); color: var(--text);">
                 <option value="gemini-4-hydrogen">gemini-4-hydrogen (Latest)</option>
                 <option value="gemini-3.8-flash">gemini-3.8-flash</option>
                 <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast)</option>
             </select>
-            <p class="text-xs leading-5" style="color: var(--text-muted);">
-                Sampling settings (temperature) are managed automatically by these models.
-            </p>
-            <button id="settings-save" type="button" class="w-full mt-5 py-2 rounded-lg text-sm font-medium text-white" style="background: var(--accent);">
-                Save
+
+            <label for="retrieval-mode-select" class="text-xs font-medium block mb-1" style="color: var(--text-muted);">RAG Retrieval Strategy</label>
+            <select id="retrieval-mode-select" class="w-full mb-3.5 px-3 py-2 rounded-lg border text-sm" style="border-color: var(--border); background: var(--surface); color: var(--text);">
+                <option value="hybrid_rerank">Hybrid (Dense + BM25 + RRF) + FlashRank Rerank</option>
+                <option value="hybrid">Hybrid (Dense + BM25 + RRF only)</option>
+                <option value="dense">Dense semantic only (v1 baseline)</option>
+            </select>
+
+            <label for="top-k-select" class="text-xs font-medium block mb-1" style="color: var(--text-muted);">Retrieved Chunks (Top-K)</label>
+            <select id="top-k-select" class="w-full mb-3.5 px-3 py-2 rounded-lg border text-sm" style="border-color: var(--border); background: var(--surface); color: var(--text);">
+                <option value="3">3 chunks</option>
+                <option value="5">5 chunks (Recommended)</option>
+                <option value="8">8 chunks</option>
+            </select>
+
+            <label class="flex items-center gap-2.5 text-xs mb-2.5 cursor-pointer">
+                <input type="checkbox" id="use-history-toggle" class="accent-[#C2652F]">
+                <span>Multi-turn memory &amp; follow-up query rewriting</span>
+            </label>
+            <label class="flex items-center gap-2.5 text-xs mb-4 cursor-pointer">
+                <input type="checkbox" id="enable-ocr-toggle" class="accent-[#C2652F]">
+                <span>Gemini Vision OCR for scanned PDF pages (up to 5 pages)</span>
+            </label>
+
+            <button id="settings-save" type="button" class="w-full py-2 rounded-lg text-sm font-medium text-white" style="background: var(--accent);">
+                Save Settings
             </button>
         </div>
     </div>
 
-    <div id="note-modal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50">
-        <div class="settings-panel w-[min(92vw,30rem)] rounded-2xl border p-5 shadow-xl" style="background: var(--surface); border-color: var(--border);">
+    <!-- Add Text Note Modal -->
+    <div id="note-modal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50 p-4">
+        <div class="panel-enter w-[min(92vw,30rem)] rounded-2xl border p-5 shadow-xl" style="background: var(--surface); border-color: var(--border);">
             <div class="flex justify-between items-center mb-1">
-                <h3 class="font-semibold text-sm">Add text to RAG</h3>
-                <button id="note-close" type="button" class="text-sm" style="color: var(--text-muted);" aria-label="Close note"><i class="fa-solid fa-xmark"></i></button>
+                <h3 class="font-semibold text-sm">Add text note to RAG</h3>
+                <button id="note-close" type="button" class="icon-button" aria-label="Close note"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <p class="text-xs mb-4" style="color: var(--text-muted);">Save a pasted note, brief, or research snippet as retrievable context.</p>
+            <p class="text-xs mb-3.5" style="color: var(--text-muted);">Saves persistently to this chat's ChromaDB + BM25 index.</p>
             <input id="note-name" class="w-full px-3 py-2 rounded-lg border text-sm bg-transparent mb-2" style="border-color: var(--border);" placeholder="Note title (optional)">
             <textarea id="note-text" rows="6" class="w-full resize-none px-3 py-2 rounded-lg border text-sm bg-transparent outline-none" style="border-color: var(--border);" placeholder="Paste or write your note here..."></textarea>
-            <p id="note-error" class="hidden text-xs mt-2" style="color: #C0392B;"></p>
+            <p id="note-error" class="hidden text-xs mt-2" style="color: var(--danger);"></p>
             <button id="note-save" type="button" class="w-full mt-4 py-2 rounded-lg text-sm font-medium text-white" style="background: var(--accent);">Save to RAG</button>
+        </div>
+    </div>
+
+    <!-- Visual PDF Page Preview Modal -->
+    <div id="page-modal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50 p-4">
+        <div class="panel-enter w-[min(95vw,52rem)] max-h-[92vh] rounded-2xl border flex flex-col overflow-hidden shadow-2xl" style="background: var(--surface); border-color: var(--border);">
+            <div class="px-4 py-3 border-b flex items-center justify-between gap-2" style="border-color: var(--border);">
+                <div class="min-w-0">
+                    <h3 id="page-modal-title" class="text-sm font-semibold truncate">Document Preview</h3>
+                    <p id="page-modal-sub" class="text-[11px]" style="color: var(--text-muted);"></p>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <button id="page-prev-btn" type="button" class="header-pill py-1 px-2.5"><i class="fa-solid fa-chevron-left text-[10px]"></i></button>
+                    <button id="page-next-btn" type="button" class="header-pill py-1 px-2.5"><i class="fa-solid fa-chevron-right text-[10px]"></i></button>
+                    <a id="page-open-link" target="_blank" rel="noopener" class="header-pill py-1 px-2.5" title="Open image in new tab"><i class="fa-solid fa-up-right-from-square text-[10px]"></i></a>
+                    <button id="page-modal-close" type="button" class="icon-button" aria-label="Close preview"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-auto p-4 flex justify-center items-start" style="background: var(--surface-2);">
+                <img id="page-modal-img" alt="Rendered PDF page preview" class="max-w-full rounded-lg border shadow-md bg-white" style="border-color: var(--border);">
+            </div>
         </div>
     </div>
 
     <script>
         marked.setOptions({ breaks: true, gfm: true });
 
-        const ALLOWED_MODELS = [
-            'gemini-4-hydrogen',
-            'gemini-3.8-flash',
-            'gemini-3.5-flash-lite',
-        ];
-        const DEFAULT_MODEL = 'gemini-4-hydrogen';
+        const ALLOWED_MODELS = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+        const ALLOWED_MODES = ['hybrid_rerank', 'hybrid', 'dense'];
+        const MODE_LABELS = {
+            hybrid_rerank: 'Hybrid + Rerank',
+            hybrid: 'Hybrid (RRF)',
+            dense: 'Dense only',
+        };
+        const SETTINGS_KEY = 'genai_agent_settings_v2';
+        const THEME_KEY = 'genai_agent_theme_v1';
 
         const els = {
-            form: document.getElementById('chat-form'),
-            input: document.getElementById('user-input'),
+            sidebar: document.getElementById('sidebar'),
+            sidebarBackdrop: document.getElementById('sidebar-backdrop'),
+            sidebarOpenBtn: document.getElementById('sidebar-open-btn'),
+            sidebarCloseBtn: document.getElementById('sidebar-close-btn'),
+            historyList: document.getElementById('history-list'),
+            newChatBtn: document.getElementById('new-chat-btn'),
+            chatHeaderTitle: document.getElementById('chat-header-title'),
+            modeSubtitle: document.getElementById('mode-subtitle'),
+            docsBtn: document.getElementById('docs-btn'),
+            docsCountBadge: document.getElementById('docs-count-badge'),
+            evidenceToggleBtn: document.getElementById('evidence-toggle-btn'),
+            rightDrawer: document.getElementById('right-drawer'),
+            drawerTabEvidence: document.getElementById('drawer-tab-evidence'),
+            drawerTabDocs: document.getElementById('drawer-tab-docs'),
+            drawerCloseBtn: document.getElementById('drawer-close-btn'),
+            drawerBody: document.getElementById('drawer-body'),
             chatBox: document.getElementById('chat-box'),
             messagesWrap: document.getElementById('messages-wrap'),
+            form: document.getElementById('chat-form'),
+            input: document.getElementById('user-input'),
             sendBtn: document.getElementById('send-btn'),
             sendIcon: document.getElementById('send-icon'),
             charCount: document.getElementById('char-count'),
-            historyList: document.getElementById('history-list'),
-            newChatBtn: document.getElementById('new-chat-btn'),
+            dropZone: document.getElementById('drop-zone'),
+            composerChips: document.getElementById('composer-chips'),
+            pdfInput: document.getElementById('pdf-file-input'),
+            uploadBtn: document.getElementById('upload-btn'),
+            attachmentMenu: document.getElementById('attachment-menu'),
+            addNoteBtn: document.getElementById('add-note-btn'),
+            uploadStatus: document.getElementById('upload-status'),
             themeToggle: document.getElementById('theme-toggle-btn'),
             themeIcon: document.getElementById('theme-icon'),
             themeLabel: document.getElementById('theme-label'),
@@ -273,116 +419,161 @@
             settingsClose: document.getElementById('settings-close'),
             settingsSave: document.getElementById('settings-save'),
             modelSelect: document.getElementById('model-select'),
-            dropZone: document.getElementById('drop-zone'),
-            pdfInput: document.getElementById('pdf-file-input'),
-            uploadBtn: document.getElementById('upload-btn'),
-            attachmentMenu: document.getElementById('attachment-menu'),
-            addNoteBtn: document.getElementById('add-note-btn'),
-            uploadStatus: document.getElementById('upload-status'),
-            activeDocPill: document.getElementById('active-doc-pill'),
+            retrievalModeSelect: document.getElementById('retrieval-mode-select'),
+            topKSelect: document.getElementById('top-k-select'),
+            useHistoryToggle: document.getElementById('use-history-toggle'),
+            enableOcrToggle: document.getElementById('enable-ocr-toggle'),
             noteModal: document.getElementById('note-modal'),
             noteClose: document.getElementById('note-close'),
             noteName: document.getElementById('note-name'),
             noteText: document.getElementById('note-text'),
             noteError: document.getElementById('note-error'),
             noteSave: document.getElementById('note-save'),
+            pageModal: document.getElementById('page-modal'),
+            pageModalTitle: document.getElementById('page-modal-title'),
+            pageModalSub: document.getElementById('page-modal-sub'),
+            pageModalImg: document.getElementById('page-modal-img'),
+            pagePrevBtn: document.getElementById('page-prev-btn'),
+            pageNextBtn: document.getElementById('page-next-btn'),
+            pageOpenLink: document.getElementById('page-open-link'),
+            pageModalClose: document.getElementById('page-modal-close'),
         };
 
-        const STORAGE_KEY = 'genai_agent_chats_v1';
-        const SETTINGS_KEY = 'genai_agent_settings_v1';
-        const THEME_KEY = 'genai_agent_theme_v1';
-
-        let state = {
-            chats: JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'),
-            currentId: null,
-        };
         const rawSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null') || {};
         let settings = {
-            model: ALLOWED_MODELS.includes(rawSettings.model) ? rawSettings.model : DEFAULT_MODEL,
+            model: ALLOWED_MODELS.includes(rawSettings.model) ? rawSettings.model : 'gemini-4-hydrogen',
+            retrievalMode: ALLOWED_MODES.includes(rawSettings.retrievalMode) ? rawSettings.retrievalMode : 'hybrid_rerank',
+            topK: [3, 5, 8].includes(Number(rawSettings.topK)) ? Number(rawSettings.topK) : 5,
+            useHistory: rawSettings.useHistory !== false,
+            enableOcr: rawSettings.enableOcr !== false,
         };
+
+        let state = {
+            chats: [],
+            currentId: null,
+            messages: [],
+            documents: [],
+            docFilter: 'all',
+            drawerOpen: false,
+            drawerTab: 'evidence', // 'evidence' | 'docs'
+            activeEvidenceMsgIdx: null,
+            activeCitationId: null,
+        };
+        let previewState = { docId: null, source: '', page: 1, totalPages: 1 };
         let abortController = null;
         let isStreaming = false;
-        let selectedImage = null;
         let isUploading = false;
+        let selectedImage = null;
 
-        function persistChats() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.chats)); }
         function persistSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
-        persistSettings();
+        function updateModeSubtitle() {
+            const filterName = state.docFilter === 'all'
+                ? ''
+                : ` · Filtered: ${state.documents.find(d => d.id === state.docFilter)?.filename || 'Doc'}`;
+            els.modeSubtitle.textContent = `${MODE_LABELS[settings.retrievalMode]} · Top ${settings.topK}${filterName}`;
+        }
 
         function escapeHtml(str) {
             const div = document.createElement('div');
-            div.textContent = str;
+            div.textContent = str == null ? '' : String(str);
             return div.innerHTML;
         }
 
-        function renderMarkdown(md) {
-            const rawHtml = marked.parse(md || '');
-            return window.DOMPurify ? DOMPurify.sanitize(rawHtml) : escapeHtml(md || '');
-        }
+        function renderMarkdownWithMath(md) {
+            const codeTokens = [];
+            const mathTokens = [];
+            let src = md || '';
 
-        function createChat() {
-            const id = 'c_' + Date.now();
-            state.chats[id] = { id, title: 'New chat', messages: [] };
-            state.currentId = id;
-            persistChats();
-            renderHistory();
-            renderMessages();
-        }
-
-        function startGuidedChat(title, welcome) {
-            if (isStreaming && abortController) abortController.abort();
-            createChat();
-            const chat = currentChat();
-            chat.title = title;
-            chat.messages.push({ role: 'assistant', text: welcome });
-            persistChats();
-            renderHistory();
-            renderMessages();
-        }
-
-        function switchChat(id) {
-            state.currentId = id;
-            renderHistory();
-            renderMessages();
-        }
-
-        function deleteChat(id, e) {
-            e.stopPropagation();
-            delete state.chats[id];
-            persistChats();
-            if (state.currentId === id) {
-                const remaining = Object.keys(state.chats);
-                if (remaining.length) switchChat(remaining[remaining.length - 1]);
-                else createChat();
-            } else {
-                renderHistory();
-            }
-        }
-
-        function renderHistory() {
-            const ids = Object.keys(state.chats).sort((a, b) => b.localeCompare(a));
-            els.historyList.innerHTML = ids.map(id => {
-                const chat = state.chats[id];
-                const active = id === state.currentId ? 'active' : '';
-                return `
-                    <div class="sidebar-item ${active} group flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer" data-id="${id}">
-                        <span class="truncate">${escapeHtml(chat.title)}</span>
-                        <button class="delete-chat opacity-0 group-hover:opacity-100 text-xs ml-2" data-id="${id}">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
-                    </div>
-                `;
-            }).join('');
-
-            els.historyList.querySelectorAll('.sidebar-item').forEach(node => {
-                node.addEventListener('click', () => switchChat(node.dataset.id));
+            src = src.replace(/```[\s\S]*?```|`[^`\n]+`/g, (match) => {
+                const key = `@@CODE_${codeTokens.length}@@`;
+                codeTokens.push(match);
+                return key;
             });
-            els.historyList.querySelectorAll('.delete-chat').forEach(node => {
-                node.addEventListener('click', (e) => deleteChat(node.dataset.id, e));
+
+            const saveMath = (tex, displayMode) => {
+                const key = `@@MATH_${mathTokens.length}@@`;
+                mathTokens.push({ tex: tex.trim(), displayMode });
+                return key;
+            };
+
+            src = src.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => saveMath(tex, true));
+            src = src.replace(/\\\[([\s\S]+?)\\\]/g, (_, tex) => saveMath(tex, true));
+            src = src.replace(/\\\(([\s\S]+?)\\\)/g, (_, tex) => saveMath(tex, false));
+            src = src.replace(/(^|[^\\$])\$([^\s$](?:[^$\n]*?[^\s$])?)\$(?!\d)/g, (_, prefix, tex) => prefix + saveMath(tex, false));
+
+            src = src.replace(/@@CODE_(\d+)@@/g, (_, idx) => codeTokens[Number(idx)] || '');
+
+            const rawHtml = marked.parse(src);
+            let safeHtml = window.DOMPurify ? DOMPurify.sanitize(rawHtml) : escapeHtml(rawHtml);
+
+            safeHtml = safeHtml.replace(/@@MATH_(\d+)@@/g, (_, idx) => {
+                const token = mathTokens[Number(idx)];
+                if (!token) return '';
+                if (window.katex && typeof window.katex.renderToString === 'function') {
+                    try {
+                        return window.katex.renderToString(token.tex, {
+                            displayMode: token.displayMode,
+                            throwOnError: false,
+                            strict: 'ignore',
+                        });
+                    } catch {
+                        return escapeHtml(token.tex);
+                    }
+                }
+                return escapeHtml(token.tex);
             });
+            return safeHtml;
         }
 
-        function currentChat() { return state.chats[state.currentId]; }
+        function enhanceCitations(container, citations, msgIdx) {
+            if (!citations || !citations.length) return;
+            const validIds = new Set(citations.map(c => c.citation_id));
+            const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
+                acceptNode(node) {
+                    const p = node.parentElement;
+                    if (!p) return NodeFilter.FILTER_REJECT;
+                    if (p.closest('pre, code, button, a, .katex')) return NodeFilter.FILTER_REJECT;
+                    return /\[(?:S\d+)(?:\s*,\s*S\d+)*\]/.test(node.nodeValue)
+                        ? NodeFilter.FILTER_ACCEPT
+                        : NodeFilter.FILTER_REJECT;
+                },
+            });
+            const nodes = [];
+            while (walker.nextNode()) nodes.push(walker.currentNode);
+
+            nodes.forEach((textNode) => {
+                const frag = document.createDocumentFragment();
+                const regex = /\[((?:S\d+)(?:\s*,\s*S\d+)*)\]/g;
+                let lastIndex = 0;
+                const val = textNode.nodeValue;
+                let m;
+                while ((m = regex.exec(val)) !== null) {
+                    if (m.index > lastIndex) {
+                        frag.appendChild(document.createTextNode(val.slice(lastIndex, m.index)));
+                    }
+                    const ids = m[1].split(',').map(s => s.trim()).filter(id => validIds.has(id));
+                    if (!ids.length) {
+                        frag.appendChild(document.createTextNode(m[0]));
+                    } else {
+                        ids.forEach(cid => {
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'cite-badge';
+                            btn.dataset.citeId = cid;
+                            btn.dataset.msgIdx = String(msgIdx);
+                            btn.textContent = cid;
+                            btn.title = `Inspect source ${cid}`;
+                            frag.appendChild(btn);
+                        });
+                    }
+                    lastIndex = regex.lastIndex;
+                }
+                if (lastIndex < val.length) {
+                    frag.appendChild(document.createTextNode(val.slice(lastIndex)));
+                }
+                textNode.parentNode.replaceChild(frag, textNode);
+            });
+        }
 
         function attachCodeCopyButtons(container) {
             container.querySelectorAll('pre').forEach((pre) => {
@@ -401,56 +592,205 @@
             });
         }
 
-        function auroraBackdrop() {
-            return `
-                <div class="aurora-wrap">
-                    <div class="aurora-blob aurora-1"></div>
-                    <div class="aurora-blob aurora-2"></div>
-                    <div class="aurora-blob aurora-3"></div>
-                </div>
-            `;
+        function setStatus(text, isError = false, loading = false) {
+            els.uploadStatus.classList.remove('hidden');
+            els.uploadStatus.style.color = isError ? 'var(--danger)' : (loading ? 'var(--text-muted)' : 'var(--accent2)');
+            els.uploadStatus.innerHTML = loading
+                ? `<span class="typing-dots"><span></span><span></span><span></span></span> ${escapeHtml(text)}`
+                : escapeHtml(text);
+        }
+
+        function clearStatus() {
+            els.uploadStatus.classList.add('hidden');
+            els.uploadStatus.textContent = '';
+        }
+
+        function renderComposerChips() {
+            const parts = [];
+            if (selectedImage) {
+                parts.push(
+                    `<span class="document-chip" style="background: var(--accent-soft); color: var(--accent);">
+                        <i class="fa-solid fa-image"></i>
+                        <span class="document-name">${escapeHtml(selectedImage.name)}</span>
+                        <button type="button" id="clear-staged-img" class="ml-1 opacity-75 hover:opacity-100" title="Remove image"><i class="fa-solid fa-xmark"></i></button>
+                    </span>`
+                );
+            }
+            if (state.docFilter !== 'all') {
+                const doc = state.documents.find(d => d.id === state.docFilter);
+                if (doc) {
+                    parts.push(
+                        `<span class="document-chip">
+                            <i class="fa-solid fa-filter"></i>
+                            <span class="document-name">Scope: ${escapeHtml(doc.filename)}</span>
+                            <button type="button" id="clear-doc-filter" class="ml-1 opacity-75 hover:opacity-100" title="Search all documents"><i class="fa-solid fa-xmark"></i></button>
+                        </span>`
+                    );
+                } else {
+                    state.docFilter = 'all';
+                }
+            }
+            if (parts.length) {
+                els.composerChips.innerHTML = parts.join('');
+                els.composerChips.classList.remove('hidden');
+                const imgClear = document.getElementById('clear-staged-img');
+                if (imgClear) imgClear.addEventListener('click', () => { selectedImage = null; renderComposerChips(); });
+                const filterClear = document.getElementById('clear-doc-filter');
+                if (filterClear) filterClear.addEventListener('click', () => { state.docFilter = 'all'; renderComposerChips(); updateModeSubtitle(); renderDrawer(); });
+            } else {
+                els.composerChips.classList.add('hidden');
+                els.composerChips.innerHTML = '';
+            }
+        }
+
+        // Mobile sidebar controls
+        function openMobileSidebar() { els.sidebar.classList.remove('-translate-x-full'); els.sidebarBackdrop.classList.remove('hidden'); }
+        function closeMobileSidebar() { els.sidebar.classList.add('-translate-x-full'); els.sidebarBackdrop.classList.add('hidden'); }
+        els.sidebarOpenBtn.addEventListener('click', openMobileSidebar);
+        els.sidebarCloseBtn.addEventListener('click', closeMobileSidebar);
+        els.sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+        // API Calls
+        async function fetchChats() {
+            const res = await fetch('/api/chats');
+            const data = await res.json();
+            state.chats = data.chats || [];
+            renderHistory();
+        }
+
+        async function loadChat(chatId) {
+            state.currentId = chatId;
+            state.docFilter = 'all';
+            state.activeEvidenceMsgIdx = null;
+            state.activeCitationId = null;
+            selectedImage = null;
+            clearStatus();
+
+            const [msgRes, docRes] = await Promise.all([
+                fetch(`/api/chats/${encodeURIComponent(chatId)}/messages`),
+                fetch(`/api/chats/${encodeURIComponent(chatId)}/documents`),
+            ]);
+            const msgData = await msgRes.json();
+            const docData = await docRes.json();
+            state.messages = msgData.messages || [];
+            state.documents = docData.documents || [];
+
+            // Pre-select the latest assistant message with citations for the Evidence drawer
+            for (let i = state.messages.length - 1; i >= 0; i--) {
+                if (state.messages[i].role === 'assistant' && state.messages[i].trace) {
+                    state.activeEvidenceMsgIdx = i;
+                    break;
+                }
+            }
+
+            const activeChat = state.chats.find(c => c.id === chatId);
+            els.chatHeaderTitle.textContent = activeChat ? activeChat.title : 'Your AI workspace';
+            els.docsCountBadge.textContent = String(state.documents.length);
+
+            renderHistory();
+            renderMessages();
+            renderComposerChips();
+            updateModeSubtitle();
+            if (state.drawerOpen) renderDrawer();
+            closeMobileSidebar();
+        }
+
+        async function createChat(title = 'New chat') {
+            if (isStreaming && abortController) abortController.abort();
+            const res = await fetch('/api/chats', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title }),
+            });
+            const data = await res.json();
+            await fetchChats();
+            await loadChat(data.chat.id);
+        }
+
+        async function startGuidedChat(title, welcome) {
+            await createChat(title);
+            await fetch(`/api/chats/${encodeURIComponent(state.currentId)}/messages`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ role: 'assistant', text: welcome }),
+            });
+            await loadChat(state.currentId);
+            els.input.focus();
+        }
+
+        async function deleteChat(chatId, e) {
+            e.stopPropagation();
+            await fetch(`/api/chats/${encodeURIComponent(chatId)}`, { method: 'DELETE' });
+            await fetchChats();
+            if (state.currentId === chatId) {
+                if (state.chats.length) await loadChat(state.chats[0].id);
+                else await createChat();
+            }
+        }
+
+        function renderHistory() {
+            els.historyList.innerHTML = state.chats.map(chat => {
+                const active = chat.id === state.currentId ? 'active' : '';
+                const docBadge = chat.doc_count > 0
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md flex-shrink-0" style="background: var(--accent2-soft); color: var(--accent2);">${chat.doc_count}</span>`
+                    : '';
+                return `
+                    <div class="sidebar-item ${active} group flex items-center justify-between gap-2 px-3 py-2 rounded-lg cursor-pointer" data-id="${escapeHtml(chat.id)}">
+                        <span class="truncate flex-1">${escapeHtml(chat.title)}</span>
+                        <span class="flex items-center gap-1.5 flex-shrink-0">
+                            ${docBadge}
+                            <button type="button" class="delete-chat opacity-0 group-hover:opacity-100 text-xs" data-id="${escapeHtml(chat.id)}" title="Delete chat">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            els.historyList.querySelectorAll('.sidebar-item').forEach(node => {
+                node.addEventListener('click', () => loadChat(node.dataset.id));
+            });
+            els.historyList.querySelectorAll('.delete-chat').forEach(node => {
+                node.addEventListener('click', (e) => deleteChat(node.dataset.id, e));
+            });
         }
 
         function emptyStateHtml() {
             const suggestions = [
-                'Explain a concept simply',
-                'Write and debug some code',
                 'Summarize my uploaded document',
-                'Brainstorm ideas with me',
+                'Compare the key numbers in tables',
+                'Explain a concept with LaTeX math',
+                'Write and debug Python code',
             ];
             const workspaces = [
-                ['fa-file-lines', 'Resume builder', 'Build an ATS-ready resume from your real experience.', 'Let’s build your resume. What role are you targeting, and what is your most recent work experience?'],
-                ['fa-pen-nib', 'Essay writer', 'Plan, draft, and refine a well-structured essay.', 'Let’s start your essay. What is the topic, your study level, and the required word count?'],
-                ['fa-envelope', 'Email assistant', 'Write clear, polished emails for any situation.', 'I’ll help draft the email. Who is it for, what do you need to say, and what tone should it have?'],
-                ['fa-wand-magic-sparkles', 'Prompt generator', 'Turn a rough idea into a high-quality AI prompt.', 'Tell me what you want an AI to help with, who the output is for, and your preferred format.'],
-                ['fa-heart-pulse', 'Health guide', 'Explore general wellness information safely.', 'I can share general wellness information. What would you like to discuss? For urgent symptoms, please contact a qualified professional.'],
-                ['fa-graduation-cap', 'Study coach', 'Create plans, revision notes, and practice quizzes.', 'What subject are you studying, what is your current level, and when is your next exam or deadline?'],
-                ['fa-trophy', 'Sports analyst', 'Discuss training, matches, players, and sports ideas.', 'Which sport or team would you like to discuss, and are you looking for analysis, training advice, or current results?'],
+                ['fa-file-lines', 'Resume builder', 'Craft an ATS-ready resume from your real projects.', 'Let’s build your resume. What role are you targeting, and what projects or experience should we include?'],
+                ['fa-microchip', 'ECE Study Coach', 'Analyze datasheets, formulas, and exam notes.', 'Upload a datasheet or lecture PDF—or tell me the ECE topic and I’ll help with formulas and worked problems.'],
+                ['fa-envelope', 'Email assistant', 'Draft clear, concise emails in any tone.', 'Who is the email for, what’s the key message, and what tone should we use?'],
+                ['fa-code', 'Debug partner', 'Fix tracebacks, FastAPI errors, and SQL issues.', 'Paste your error or code snippet and tell me what you expected to happen.'],
             ];
             return `
-                ${auroraBackdrop()}
-                <div class="relative z-10 flex flex-col items-center text-center min-h-full py-8">
+                <div class="aurora-wrap"><div class="aurora-blob aurora-1"></div><div class="aurora-blob aurora-2"></div></div>
+                <div class="relative z-10 flex flex-col items-center text-center py-6 md:py-10">
                     <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-4" style="background: var(--accent);">
                         <i class="fa-solid fa-brain text-white text-lg"></i>
                     </div>
-                    <h2 class="text-xl font-semibold mb-1">What can I help with?</h2>
-                    <p class="text-sm mb-6" style="color: var(--text-muted);">Chat freely, build something useful, or use a PDF or image as context.</p>
-                    <div class="grid grid-cols-2 gap-2 max-w-md w-full px-4">
+                    <h2 class="text-xl font-semibold mb-1">Hybrid Multimodal RAG Workspace</h2>
+                    <p class="text-sm mb-6 max-w-md" style="color: var(--text-muted);">
+                        Upload PDFs with tables or scanned pages. Answers fuse Dense Vectors + BM25 + RRF + FlashRank Reranking with verifiable <strong>[S1]</strong> citations.
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-lg w-full px-2">
                         ${suggestions.map(s => `
-                            <button class="suggestion-chip text-left text-sm px-3.5 py-3 rounded-xl border transition sidebar-item" style="border-color: var(--border);">${s}</button>
+                            <button type="button" class="suggestion-chip text-left text-sm px-3.5 py-2.5 rounded-xl border transition sidebar-item" style="border-color: var(--border);">${escapeHtml(s)}</button>
                         `).join('')}
                     </div>
-                    <section class="w-full max-w-3xl px-4 mt-10 text-left">
-                        <div class="flex items-center justify-between mb-3">
-                            <h3 class="text-sm font-semibold">Start with a workspace</h3>
-                            <span class="text-[11px]" style="color: var(--text-muted);">Choose a tool to prefill your chat</span>
-                        </div>
-                        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                            ${workspaces.map(([icon, title, description, welcome]) => `
-                                <button class="tool-card workspace-card" data-title="${title}" data-welcome="${escapeHtml(welcome)}">
+                    <section class="w-full max-w-2xl px-2 mt-9 text-left">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider mb-3" style="color: var(--text-muted);">Quick Workspaces</h3>
+                        <div class="grid sm:grid-cols-2 gap-2.5">
+                            ${workspaces.map(([icon, title, desc, welcome]) => `
+                                <button type="button" class="tool-card workspace-card" data-title="${escapeHtml(title)}" data-welcome="${escapeHtml(welcome)}">
                                     <span class="tool-icon"><i class="fa-solid ${icon}"></i></span>
-                                    <span class="block text-sm font-semibold mt-3">${title}</span>
-                                    <span class="block text-xs leading-5 mt-1" style="color: var(--text-muted);">${description}</span>
+                                    <span class="block text-sm font-semibold mt-2.5">${escapeHtml(title)}</span>
+                                    <span class="block text-xs leading-5 mt-0.5" style="color: var(--text-muted);">${escapeHtml(desc)}</span>
                                 </button>
                             `).join('')}
                         </div>
@@ -459,28 +799,62 @@
             `;
         }
 
-        function messageHtml(msg, isLast) {
+        function traceSummaryHtml(msg, msgIdx) {
+            const pills = [];
+            if (msg.trace) {
+                const t = msg.trace;
+                const modeLabel = MODE_LABELS[t.mode] || t.mode;
+                pills.push(`<span class="trace-pill"><i class="fa-solid fa-layer-group"></i>${escapeHtml(modeLabel)}${t.reranked ? ' · reranked' : ''}</span>`);
+                if (t.latency_ms != null) pills.push(`<span class="trace-pill"><i class="fa-regular fa-clock"></i>${escapeHtml(t.latency_ms)} ms</span>`);
+                if (t.fused_candidates != null) pills.push(`<span class="trace-pill">${t.dense_candidates || 0}D + ${t.bm25_candidates || 0}B → ${t.returned_chunks || 0}</span>`);
+                if (t.query_rewritten && t.effective_query) {
+                    pills.push(`<span class="trace-pill" title="Rewritten query: ${escapeHtml(t.effective_query)}"><i class="fa-solid fa-wand-magic-sparkles"></i>Rewritten</span>`);
+                }
+            }
+            if (msg.model_used) {
+                pills.push(`<span class="trace-pill">${escapeHtml(msg.model_used)}</span>`);
+            }
+
+            const citePills = (msg.citations || []).map(c => {
+                const loc = c.element_type === 'note' ? 'note' : `p.${c.page}`;
+                return `<button type="button" class="source-pill" data-cite-id="${escapeHtml(c.citation_id)}" data-msg-idx="${msgIdx}">
+                    <strong style="color: var(--accent2);">[${escapeHtml(c.citation_id)}]</strong>
+                    <span class="truncate max-w-[130px]">${escapeHtml(c.source)}</span>
+                    <span style="color: var(--text-muted);">${loc}${c.element_type === 'table' ? ' · table' : (c.element_type === 'ocr_page' ? ' · ocr' : '')}</span>
+                </button>`;
+            }).join('');
+
+            if (!pills.length && !citePills) return '';
+            return `
+                <div class="mt-3 space-y-1.5">
+                    ${citePills ? `<div class="flex flex-wrap gap-1.5">${citePills}</div>` : ''}
+                    ${pills.length ? `<div class="flex flex-wrap items-center gap-1.5">${pills.join('')}</div>` : ''}
+                </div>
+            `;
+        }
+
+        function messageHtml(msg, idx, isLast) {
             if (msg.role === 'user') {
                 return `
                     <div class="flex justify-end msg-enter">
-                        <div class="rounded-2xl px-4 py-2.5 text-[15px] max-w-[80%]" style="background: var(--accent-soft); color: var(--text);">
-                            ${escapeHtml(msg.text)}
-                        </div>
+                        <div class="rounded-2xl px-4 py-2.5 text-[15px] max-w-[82%] whitespace-pre-wrap" style="background: var(--accent-soft); color: var(--text);">${escapeHtml(msg.text)}</div>
                     </div>
                 `;
             }
-            const bodyHtml = msg.text ? renderMarkdown(msg.text) : '';
             const errorHtml = msg.error
-                ? `<div class="${msg.text ? 'mt-2' : ''}" style="color:#C0392B;">${escapeHtml(msg.error)}</div>`
+                ? `<div class="${msg.text ? 'mt-2' : ''}" style="color: var(--danger);">${escapeHtml(msg.error)}</div>`
                 : '';
             return `
-                <div class="flex gap-3.5 msg-group msg-enter">
+                <div class="flex gap-3 msg-group msg-enter" data-msg-idx="${idx}">
                     <div class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-white text-[11px] font-semibold mt-0.5" style="background: var(--accent);">AI</div>
                     <div class="flex-1 min-w-0">
-                        <div class="bot-response msg-prose text-[15px] pt-0.5">${bodyHtml}${errorHtml}</div>
-                        <div class="flex gap-3 mt-1.5">
-                            <button class="msg-action-btn copy-msg-btn text-xs" style="color: var(--text-muted);"><i class="fa-solid fa-copy mr-1"></i>Copy</button>
-                            ${isLast ? `<button class="msg-action-btn regen-btn text-xs" style="color: var(--text-muted);"><i class="fa-solid fa-rotate-right mr-1"></i>Regenerate</button>` : ''}
+                        <div class="bot-response msg-prose text-[15px] pt-0.5"></div>
+                        ${errorHtml}
+                        <div class="trace-container">${traceSummaryHtml(msg, idx)}</div>
+                        <div class="flex items-center gap-3 mt-1.5">
+                            <button type="button" class="msg-action-btn copy-msg-btn text-xs" style="color: var(--text-muted);"><i class="fa-solid fa-copy mr-1"></i>Copy</button>
+                            ${msg.trace ? `<button type="button" class="msg-action-btn inspect-msg-btn text-xs" data-msg-idx="${idx}" style="color: var(--text-muted);"><i class="fa-solid fa-magnifying-glass-chart mr-1"></i>Trace</button>` : ''}
+                            ${isLast ? `<button type="button" class="msg-action-btn regen-btn text-xs" style="color: var(--text-muted);"><i class="fa-solid fa-rotate-right mr-1"></i>Regenerate</button>` : ''}
                         </div>
                     </div>
                 </div>
@@ -488,59 +862,270 @@
         }
 
         function renderMessages() {
-            const chat = currentChat();
-            if (!chat || chat.messages.length === 0) {
+            if (!state.messages.length) {
                 els.messagesWrap.innerHTML = emptyStateHtml();
                 els.messagesWrap.querySelectorAll('.suggestion-chip').forEach(chip => {
-                    chip.addEventListener('click', () => {
-                        els.input.value = chip.textContent;
-                        els.form.requestSubmit();
-                    });
+                    chip.addEventListener('click', () => { els.input.value = chip.textContent; els.form.requestSubmit(); });
                 });
                 els.messagesWrap.querySelectorAll('.workspace-card').forEach(card => {
-                    card.addEventListener('click', () => {
-                        startGuidedChat(card.dataset.title, card.dataset.welcome);
-                        els.input.focus();
+                    card.addEventListener('click', () => startGuidedChat(card.dataset.title, card.dataset.welcome));
+                });
+                return;
+            }
+            els.messagesWrap.innerHTML = state.messages.map((m, i) =>
+                messageHtml(m, i, i === state.messages.length - 1 && m.role === 'assistant')
+            ).join('');
+
+            // Hydrate Markdown + KaTeX + clickable [S1] badges safely
+            state.messages.forEach((m, i) => {
+                if (m.role !== 'assistant' || !m.text) return;
+                const el = els.messagesWrap.querySelector(`[data-msg-idx="${i}"] .bot-response`);
+                if (!el) return;
+                el.innerHTML = renderMarkdownWithMath(m.text);
+                attachCodeCopyButtons(el);
+                enhanceCitations(el, m.citations || [], i);
+            });
+            els.chatBox.scrollTop = els.chatBox.scrollHeight;
+        }
+
+        // Event delegation for citation clicks, copy, trace, regenerate
+        els.messagesWrap.addEventListener('click', (e) => {
+            const citeEl = e.target.closest('[data-cite-id]');
+            if (citeEl) {
+                const msgIdx = Number(citeEl.dataset.msgIdx);
+                openEvidenceDrawer(msgIdx, citeEl.dataset.citeId);
+                return;
+            }
+            const traceBtn = e.target.closest('.inspect-msg-btn');
+            if (traceBtn) {
+                openEvidenceDrawer(Number(traceBtn.dataset.msgIdx), null);
+                return;
+            }
+            const copyBtn = e.target.closest('.copy-msg-btn');
+            if (copyBtn) {
+                const text = copyBtn.closest('.msg-group').querySelector('.bot-response').innerText;
+                navigator.clipboard.writeText(text);
+                copyBtn.innerHTML = '<i class="fa-solid fa-check mr-1"></i>Copied';
+                setTimeout(() => (copyBtn.innerHTML = '<i class="fa-solid fa-copy mr-1"></i>Copy'), 1200);
+                return;
+            }
+            if (e.target.closest('.regen-btn')) {
+                regenerateLast();
+            }
+        });
+
+        // Right Drawer (Evidence + Documents)
+        function setDrawerTab(tab) {
+            state.drawerTab = tab;
+            els.drawerTabEvidence.style.background = tab === 'evidence' ? 'var(--accent-soft)' : 'transparent';
+            els.drawerTabEvidence.style.color = tab === 'evidence' ? 'var(--accent)' : 'var(--text-muted)';
+            els.drawerTabDocs.style.background = tab === 'docs' ? 'var(--accent-soft)' : 'transparent';
+            els.drawerTabDocs.style.color = tab === 'docs' ? 'var(--accent)' : 'var(--text-muted)';
+            renderDrawer();
+        }
+        function openDrawer(tab) {
+            state.drawerOpen = true;
+            els.rightDrawer.classList.remove('hidden');
+            setDrawerTab(tab);
+        }
+        function closeDrawer() {
+            state.drawerOpen = false;
+            els.rightDrawer.classList.add('hidden');
+        }
+        function openEvidenceDrawer(msgIdx, citeId) {
+            state.activeEvidenceMsgIdx = msgIdx;
+            state.activeCitationId = citeId;
+            openDrawer('evidence');
+            if (citeId) {
+                setTimeout(() => {
+                    const card = els.drawerBody.querySelector(`[data-evidence-card="${citeId}"]`);
+                    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 40);
+            }
+        }
+        els.drawerTabEvidence.addEventListener('click', () => setDrawerTab('evidence'));
+        els.drawerTabDocs.addEventListener('click', () => setDrawerTab('docs'));
+        els.drawerCloseBtn.addEventListener('click', closeDrawer);
+        els.docsBtn.addEventListener('click', () => openDrawer('docs'));
+        els.evidenceToggleBtn.addEventListener('click', () => {
+            if (state.drawerOpen && state.drawerTab === 'evidence') closeDrawer();
+            else openDrawer('evidence');
+        });
+
+        function renderDrawer() {
+            if (state.drawerTab === 'docs') {
+                if (!state.documents.length) {
+                    els.drawerBody.innerHTML = `<div class="text-center py-10" style="color: var(--text-muted);"><i class="fa-solid fa-folder-open text-2xl mb-2 opacity-50"></i><p>No documents in this chat yet.<br>Use the paperclip button to upload a PDF or text note.</p></div>`;
+                    return;
+                }
+                const headerHtml = `
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-semibold">${state.documents.length} indexed source${state.documents.length === 1 ? '' : 's'}</span>
+                        ${state.docFilter !== 'all' ? `<button type="button" id="drawer-reset-filter" class="text-[11px] underline" style="color: var(--accent);">Search all</button>` : ''}
+                    </div>`;
+                const itemsHtml = state.documents.map(doc => {
+                    const isScoped = state.docFilter === doc.id;
+                    const ocrBadge = doc.ocr_pages && doc.ocr_pages.length
+                        ? `<span class="score-chip">OCR: p.${doc.ocr_pages.join(',')}</span>` : '';
+                    const tableBadge = doc.table_count > 0
+                        ? `<span class="score-chip">${doc.table_count} table${doc.table_count === 1 ? '' : 's'}</span>` : '';
+                    return `
+                        <div class="evidence-card ${isScoped ? 'highlight' : ''}">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="font-semibold text-[12.5px] truncate" title="${escapeHtml(doc.filename)}">
+                                        <i class="fa-solid ${doc.doc_type === 'note' ? 'fa-note-sticky' : 'fa-file-pdf'} mr-1.5" style="color: var(--accent);"></i>${escapeHtml(doc.filename)}
+                                    </div>
+                                    <div class="flex flex-wrap gap-1 mt-2">
+                                        <span class="score-chip">${doc.chunk_count} chunks</span>
+                                        ${doc.doc_type === 'pdf' ? `<span class="score-chip">${doc.page_count} pg</span>` : '<span class="score-chip">note</span>'}
+                                        ${tableBadge}${ocrBadge}
+                                    </div>
+                                </div>
+                                <button type="button" class="delete-doc-btn icon-button w-7 h-7 flex-shrink-0" data-doc-id="${escapeHtml(doc.id)}" title="Delete from chat">
+                                    <i class="fa-solid fa-trash-can text-[11px]"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-2 mt-2.5 pt-2 border-t" style="border-color: var(--border);">
+                                <button type="button" class="scope-doc-btn text-[11px] font-medium px-2 py-1 rounded-md border" data-doc-id="${escapeHtml(doc.id)}" style="border-color: var(--border); color: ${isScoped ? 'var(--accent2)' : 'var(--text-muted)'};">
+                                    ${isScoped ? '✓ Scoped' : 'Filter to this doc'}
+                                </button>
+                                ${doc.doc_type === 'pdf' ? `<button type="button" class="preview-doc-btn text-[11px] font-medium px-2 py-1 rounded-md border" data-doc-id="${escapeHtml(doc.id)}" data-source="${escapeHtml(doc.filename)}" data-total="${doc.page_count || 1}" style="border-color: var(--border); color: var(--text-muted);"><i class="fa-regular fa-eye mr-1"></i>Preview p.1</button>` : ''}
+                            </div>
+                        </div>`;
+                }).join('');
+                els.drawerBody.innerHTML = headerHtml + itemsHtml;
+
+                const resetBtn = document.getElementById('drawer-reset-filter');
+                if (resetBtn) resetBtn.addEventListener('click', () => { state.docFilter = 'all'; renderComposerChips(); updateModeSubtitle(); renderDrawer(); });
+                els.drawerBody.querySelectorAll('.scope-doc-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.docFilter = state.docFilter === btn.dataset.docId ? 'all' : btn.dataset.docId;
+                        renderComposerChips();
+                        updateModeSubtitle();
+                        renderDrawer();
+                    });
+                });
+                els.drawerBody.querySelectorAll('.preview-doc-btn').forEach(btn => {
+                    btn.addEventListener('click', () => openPagePreview(btn.dataset.docId, btn.dataset.source, 1, Number(btn.dataset.total)));
+                });
+                els.drawerBody.querySelectorAll('.delete-doc-btn').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const docId = btn.dataset.docId;
+                        const res = await fetch(`/api/chats/${encodeURIComponent(state.currentId)}/documents/${encodeURIComponent(docId)}`, { method: 'DELETE' });
+                        if (res.ok) {
+                            if (state.docFilter === docId) state.docFilter = 'all';
+                            const docRes = await fetch(`/api/chats/${encodeURIComponent(state.currentId)}/documents`);
+                            state.documents = (await docRes.json()).documents || [];
+                            els.docsCountBadge.textContent = String(state.documents.length);
+                            await fetchChats();
+                            renderComposerChips();
+                            updateModeSubtitle();
+                            renderDrawer();
+                        }
                     });
                 });
                 return;
             }
-            els.messagesWrap.innerHTML = chat.messages.map((m, i) =>
-                messageHtml(m, i === chat.messages.length - 1 && m.role === 'assistant')
-            ).join('');
-            attachCodeCopyButtons(els.messagesWrap);
-            wireMessageActions();
-            els.chatBox.scrollTop = els.chatBox.scrollHeight;
-        }
 
-        function wireMessageActions() {
-            els.messagesWrap.querySelectorAll('.copy-msg-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const text = btn.closest('.msg-group').querySelector('.bot-response').innerText;
-                    navigator.clipboard.writeText(text);
-                    btn.innerHTML = '<i class="fa-solid fa-check mr-1"></i>Copied';
-                    setTimeout(() => (btn.innerHTML = '<i class="fa-solid fa-copy mr-1"></i>Copy'), 1200);
-                });
+            // Evidence & Retrieval Trace Tab
+            const msg = state.activeEvidenceMsgIdx != null ? state.messages[state.activeEvidenceMsgIdx] : null;
+            if (!msg || !msg.trace) {
+                els.drawerBody.innerHTML = `<div class="text-center py-10" style="color: var(--text-muted);"><i class="fa-solid fa-magnifying-glass-chart text-2xl mb-2 opacity-50"></i><p>Send a question against an uploaded document (or click <strong>[S1]</strong> / <strong>Trace</strong>) to inspect retrieval scores and exact page evidence.</p></div>`;
+                return;
+            }
+
+            const t = msg.trace;
+            const timings = t.timings_ms || {};
+            const traceCard = `
+                <div class="evidence-card" style="background: var(--surface-2);">
+                    <div class="font-semibold text-[12px] mb-2 flex items-center justify-between">
+                        <span>Retrieval Pipeline Trace</span>
+                        <span style="color: var(--accent2);">${escapeHtml(t.latency_ms)} ms</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 text-[11px]" style="color: var(--text-muted);">
+                        <div>Mode: <strong style="color: var(--text);">${escapeHtml(MODE_LABELS[t.mode] || t.mode)}</strong></div>
+                        <div>Reranked: <strong style="color: var(--text);">${t.reranked ? 'Yes (FlashRank)' : 'No'}</strong></div>
+                        <div>Dense hits: <strong style="color: var(--text);">${t.dense_candidates ?? 0}</strong></div>
+                        <div>BM25 hits: <strong style="color: var(--text);">${t.bm25_candidates ?? 0}</strong></div>
+                        <div>Fused pool: <strong style="color: var(--text);">${t.fused_candidates ?? 0}</strong></div>
+                        <div>Corpus chunks: <strong style="color: var(--text);">${t.total_chunks_in_chat ?? 0}</strong></div>
+                    </div>
+                    ${timings.dense_ms != null ? `<div class="flex flex-wrap gap-1 mt-2">
+                        <span class="score-chip">dense ${timings.dense_ms}ms</span>
+                        ${timings.bm25_rrf_ms != null ? `<span class="score-chip">bm25+rrf ${timings.bm25_rrf_ms}ms</span>` : ''}
+                        ${timings.rerank_ms != null ? `<span class="score-chip">rerank ${timings.rerank_ms}ms</span>` : ''}
+                    </div>` : ''}
+                    ${t.query_rewritten && t.effective_query ? `<div class="mt-2 pt-2 border-t text-[11px]" style="border-color: var(--border);"><span style="color: var(--text-muted);">Rewritten query:</span> <em>${escapeHtml(t.effective_query)}</em></div>` : ''}
+                </div>`;
+
+            const chunksHtml = (msg.citations || []).map(c => {
+                const isHl = state.activeCitationId === c.citation_id;
+                const tagCls = c.element_type === 'table' ? 'type-tag table' : 'type-tag';
+                return `
+                    <div class="evidence-card ${isHl ? 'highlight' : ''}" data-evidence-card="${escapeHtml(c.citation_id)}">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="px-1.5 py-0.5 rounded font-bold text-[10.5px]" style="background: var(--accent2-soft); color: var(--accent2);">${escapeHtml(c.citation_id)}</span>
+                                <span class="font-semibold truncate" title="${escapeHtml(c.source)}">${escapeHtml(c.source)}</span>
+                            </div>
+                            <span class="${tagCls}">${escapeHtml(c.element_type)}</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1 mb-2">
+                            ${c.dense_score != null ? `<span class="score-chip">Dense ${c.dense_score} (#${c.dense_rank})</span>` : ''}
+                            ${c.bm25_score != null ? `<span class="score-chip">BM25 ${c.bm25_score} (#${c.bm25_rank})</span>` : ''}
+                            ${c.rrf_score ? `<span class="score-chip">RRF ${Number(c.rrf_score).toFixed(4)}</span>` : ''}
+                            ${c.rerank_score != null ? `<span class="score-chip" style="border-color: var(--accent2); color: var(--accent2);">Rerank ${c.rerank_score}</span>` : ''}
+                        </div>
+                        <div class="p-2.5 rounded-lg border text-[11.5px] leading-relaxed max-h-48 overflow-y-auto whitespace-pre-wrap" style="border-color: var(--border); background: var(--bg);">${escapeHtml(c.text)}</div>
+                        <div class="flex items-center justify-between mt-2">
+                            <span style="color: var(--text-muted);">${c.element_type === 'note' ? 'Saved text note' : `Page ${c.page}${c.total_pages ? ` of ${c.total_pages}` : ''}`}</span>
+                            ${c.can_preview_page ? `<button type="button" class="open-page-btn text-[11px] font-medium px-2 py-1 rounded-md border" data-doc-id="${escapeHtml(c.doc_id)}" data-source="${escapeHtml(c.source)}" data-page="${c.page}" data-total="${c.total_pages || c.page}" style="border-color: var(--border); color: var(--accent);"><i class="fa-regular fa-image mr-1"></i>View page ${c.page}</button>` : ''}
+                        </div>
+                    </div>`;
+            }).join('');
+
+            els.drawerBody.innerHTML = traceCard + (chunksHtml || `<p style="color: var(--text-muted);">No matching excerpts were returned for this message.</p>`);
+            els.drawerBody.querySelectorAll('.open-page-btn').forEach(btn => {
+                btn.addEventListener('click', () => openPagePreview(btn.dataset.docId, btn.dataset.source, Number(btn.dataset.page), Number(btn.dataset.total)));
             });
-            els.messagesWrap.querySelectorAll('.regen-btn').forEach(btn => {
-                btn.addEventListener('click', () => regenerateLast());
-            });
         }
 
-        function isNearBottom() {
-            return els.chatBox.scrollHeight - els.chatBox.scrollTop - els.chatBox.clientHeight < 120;
+        // Visual PDF Page Preview Modal
+        function openPagePreview(docId, source, page, totalPages) {
+            previewState = { docId, source, page, totalPages: totalPages || page };
+            updatePagePreview();
+            els.pageModal.classList.remove('hidden');
+            els.pageModal.classList.add('flex');
         }
+        function updatePagePreview() {
+            const { docId, source, page, totalPages } = previewState;
+            const url = `/api/documents/${encodeURIComponent(docId)}/page/${page}?chat_id=${encodeURIComponent(state.currentId)}`;
+            els.pageModalTitle.textContent = source;
+            els.pageModalSub.textContent = `Page ${page} of ${totalPages}`;
+            els.pageModalImg.src = url;
+            els.pageOpenLink.href = url;
+            els.pagePrevBtn.disabled = page <= 1;
+            els.pageNextBtn.disabled = page >= totalPages;
+        }
+        els.pagePrevBtn.addEventListener('click', () => { if (previewState.page > 1) { previewState.page--; updatePagePreview(); } });
+        els.pageNextBtn.addEventListener('click', () => { if (previewState.page < previewState.totalPages) { previewState.page++; updatePagePreview(); } });
+        function closePagePreview() { els.pageModal.classList.add('hidden'); els.pageModal.classList.remove('flex'); els.pageModalImg.removeAttribute('src'); }
+        els.pageModalClose.addEventListener('click', closePagePreview);
+        els.pageModal.addEventListener('click', (e) => { if (e.target === els.pageModal) closePagePreview(); });
 
+        // Streaming Chat Logic
+        function isNearBottom() { return els.chatBox.scrollHeight - els.chatBox.scrollTop - els.chatBox.clientHeight < 140; }
         function setStreamingUI(streaming) {
             isStreaming = streaming;
             els.sendIcon.className = streaming ? 'fa-solid fa-stop text-xs' : 'fa-solid fa-arrow-up text-xs';
         }
 
-        async function streamResponse(prompt, botMsgObj, botContainerEl, imageToSend = null) {
+        async function streamResponse(prompt, botMsgObj, msgIdx, botContainerEl, opts = {}) {
             const responseDiv = botContainerEl.querySelector('.bot-response');
+            const traceDiv = botContainerEl.querySelector('.trace-container');
             responseDiv.classList.add('cursor-blink');
             responseDiv.innerHTML = `<span class="typing-dots"><span></span><span></span><span></span></span>`;
-
             const avatar = botContainerEl.querySelector('div');
             avatar.classList.add('avatar-pulse');
 
@@ -549,7 +1134,6 @@
 
             let rawText = '';
             let errorMessage = null;
-            let firstChunk = true;
 
             try {
                 const response = await fetch('/api/chat', {
@@ -557,14 +1141,19 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         prompt,
-                        chat_id: state.currentId || 'default',
+                        chat_id: state.currentId,
                         model: settings.model,
-                        image_data: imageToSend?.data || null,
-                        image_mime_type: imageToSend?.mimeType || null,
+                        retrieval_mode: settings.retrievalMode,
+                        top_k: settings.topK,
+                        doc_id_filter: state.docFilter,
+                        use_history: settings.useHistory,
+                        persist_user: opts.persistUser !== false,
+                        replace_last_assistant: Boolean(opts.replaceLastAssistant),
+                        image_data: opts.imageToSend?.data || null,
+                        image_mime_type: opts.imageToSend?.mimeType || null,
                     }),
                     signal: abortController.signal,
                 });
-
                 if (!response.ok || !response.body) throw new Error(`Server responded ${response.status}`);
 
                 const reader = response.body.getReader();
@@ -574,7 +1163,6 @@
                 while (true) {
                     const { done, value } = await reader.read();
                     if (done) break;
-
                     buffer += decoder.decode(value, { stream: true });
                     const parts = buffer.split('\n\n');
                     buffer = parts.pop();
@@ -584,23 +1172,32 @@
                         let payload;
                         try { payload = JSON.parse(part.slice(6)); } catch { continue; }
 
-                        if (payload.type === 'chunk') {
-                            if (firstChunk) { responseDiv.innerHTML = ''; firstChunk = false; }
+                        if (payload.type === 'meta') {
+                            botMsgObj.citations = payload.citations || [];
+                            botMsgObj.trace = payload.trace || null;
+                            if (botMsgObj.trace) {
+                                state.activeEvidenceMsgIdx = msgIdx;
+                                if (state.drawerOpen && state.drawerTab === 'evidence') renderDrawer();
+                            }
+                            if (traceDiv) traceDiv.innerHTML = traceSummaryHtml(botMsgObj, msgIdx);
+                        } else if (payload.type === 'chunk') {
                             rawText += payload.text;
-                            responseDiv.innerHTML = renderMarkdown(rawText);
+                            responseDiv.innerHTML = renderMarkdownWithMath(rawText);
                             attachCodeCopyButtons(responseDiv);
+                            enhanceCitations(responseDiv, botMsgObj.citations, msgIdx);
                             if (isNearBottom()) els.chatBox.scrollTop = els.chatBox.scrollHeight;
+                        } else if (payload.type === 'done') {
+                            botMsgObj.model_used = payload.model_used;
+                            botMsgObj.citations = payload.citations || botMsgObj.citations;
+                            botMsgObj.trace = payload.trace || botMsgObj.trace;
                         } else if (payload.type === 'error') {
                             errorMessage = payload.message || 'Model returned an error.';
                         }
                     }
                 }
             } catch (err) {
-                if (err.name !== 'AbortError') {
-                    errorMessage = `Error: ${err.message}. Check server connection.`;
-                } else if (!rawText) {
-                    rawText = 'Stopped.';
-                }
+                if (err.name !== 'AbortError') errorMessage = `Error: ${err.message}`;
+                else if (!rawText) rawText = 'Stopped.';
             } finally {
                 responseDiv.classList.remove('cursor-blink');
                 avatar.classList.remove('avatar-pulse');
@@ -609,117 +1206,105 @@
                 botMsgObj.text = rawText;
                 if (errorMessage) botMsgObj.error = errorMessage;
                 else delete botMsgObj.error;
-                persistChats();
+
+                await fetchChats();
+                const activeChat = state.chats.find(c => c.id === state.currentId);
+                if (activeChat) els.chatHeaderTitle.textContent = activeChat.title;
                 renderMessages();
+                if (state.drawerOpen && state.drawerTab === 'evidence') renderDrawer();
             }
         }
 
         async function sendMessage(userMessage, imageToSend = null) {
-            const chat = currentChat();
-            chat.messages.push({ role: 'user', text: userMessage });
-            if (chat.messages.length === 1) {
-                chat.title = userMessage.slice(0, 40) + (userMessage.length > 40 ? '…' : '');
-            }
-            const botMsgObj = { role: 'assistant', text: '' };
-            chat.messages.push(botMsgObj);
-            persistChats();
-            renderHistory();
+            state.messages.push({ role: 'user', text: userMessage });
+            const botMsgObj = { role: 'assistant', text: '', citations: [], trace: null };
+            state.messages.push(botMsgObj);
+            const botIdx = state.messages.length - 1;
             renderMessages();
-
-            const botContainerEl = els.messagesWrap.lastElementChild;
-            await streamResponse(userMessage, botMsgObj, botContainerEl, imageToSend);
+            const botContainerEl = els.messagesWrap.querySelector(`[data-msg-idx="${botIdx}"]`);
+            await streamResponse(userMessage, botMsgObj, botIdx, botContainerEl, { imageToSend, persistUser: true });
         }
 
         async function regenerateLast() {
             if (isStreaming) return;
-            const chat = currentChat();
-            const lastAssistantIdx = chat.messages.length - 1;
-            if (chat.messages[lastAssistantIdx]?.role !== 'assistant') return;
-            const lastUserMsg = [...chat.messages].reverse().find(m => m.role === 'user');
+            const lastIdx = state.messages.length - 1;
+            if (state.messages[lastIdx]?.role !== 'assistant') return;
+            const lastUserMsg = [...state.messages].reverse().find(m => m.role === 'user');
             if (!lastUserMsg) return;
 
-            chat.messages[lastAssistantIdx].text = '';
-            delete chat.messages[lastAssistantIdx].error;
-            persistChats();
+            state.messages[lastIdx] = { role: 'assistant', text: '', citations: [], trace: null };
             renderMessages();
-            const botContainerEl = els.messagesWrap.lastElementChild;
-            await streamResponse(lastUserMsg.text, chat.messages[lastAssistantIdx], botContainerEl, null);
+            const botContainerEl = els.messagesWrap.querySelector(`[data-msg-idx="${lastIdx}"]`);
+            await streamResponse(lastUserMsg.text, state.messages[lastIdx], lastIdx, botContainerEl, {
+                persistUser: false,
+                replaceLastAssistant: true,
+            });
         }
 
+        // Composer listeners
         els.input.addEventListener('input', () => {
             els.input.style.height = 'auto';
             els.input.style.height = Math.min(els.input.scrollHeight, 160) + 'px';
             els.charCount.textContent = els.input.value.length > 0 ? els.input.value.length : '';
         });
-
         els.input.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                els.form.requestSubmit();
-            }
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); els.form.requestSubmit(); }
         });
-
-        els.form.addEventListener('submit', (e) => {
+        els.form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (isStreaming) {
-                if (abortController) abortController.abort();
-                return;
-            }
+            if (isStreaming) { if (abortController) abortController.abort(); return; }
             if (isUploading) return;
             const userMessage = els.input.value.trim();
             if (!userMessage) return;
 
-            // Capture attached image before clearing the composer state.
             const imageToSend = selectedImage;
-
+            selectedImage = null;
             els.input.value = '';
             els.input.style.height = 'auto';
             els.charCount.textContent = '';
+            clearStatus();
+            renderComposerChips();
 
-            selectedImage = null;
-            els.pdfInput.value = '';
-            els.activeDocPill.classList.add('hidden');
-            els.activeDocPill.innerHTML = '';
-            els.uploadStatus.classList.add('hidden');
-            els.uploadStatus.textContent = '';
-
-            if (!state.currentId) createChat();
-            sendMessage(userMessage, imageToSend);
+            if (!state.currentId) await createChat();
+            await sendMessage(userMessage, imageToSend);
         });
 
-        els.newChatBtn.addEventListener('click', () => {
-            if (isStreaming && abortController) abortController.abort();
-            createChat();
-        });
+        els.newChatBtn.addEventListener('click', () => createChat());
 
+        // Theme & Settings
         function applyTheme(theme) {
             document.body.dataset.theme = theme;
             els.themeIcon.className = theme === 'dark' ? 'fa-solid fa-sun text-xs' : 'fa-solid fa-moon text-xs';
             els.themeLabel.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
             localStorage.setItem(THEME_KEY, theme);
         }
-        els.themeToggle.addEventListener('click', () => {
-            applyTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark');
-        });
+        els.themeToggle.addEventListener('click', () => applyTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark'));
 
         function openSettings() {
             els.modelSelect.value = settings.model;
+            els.retrievalModeSelect.value = settings.retrievalMode;
+            els.topKSelect.value = String(settings.topK);
+            els.useHistoryToggle.checked = settings.useHistory;
+            els.enableOcrToggle.checked = settings.enableOcr;
             els.settingsModal.classList.remove('hidden');
             els.settingsModal.classList.add('flex');
         }
-        function closeSettings() {
-            els.settingsModal.classList.add('hidden');
-            els.settingsModal.classList.remove('flex');
-        }
+        function closeSettings() { els.settingsModal.classList.add('hidden'); els.settingsModal.classList.remove('flex'); }
         els.settingsBtn.addEventListener('click', openSettings);
         els.settingsClose.addEventListener('click', closeSettings);
         els.settingsModal.addEventListener('click', (e) => { if (e.target === els.settingsModal) closeSettings(); });
         els.settingsSave.addEventListener('click', () => {
-            settings.model = ALLOWED_MODELS.includes(els.modelSelect.value) ? els.modelSelect.value : DEFAULT_MODEL;
+            settings.model = ALLOWED_MODELS.includes(els.modelSelect.value) ? els.modelSelect.value : 'gemini-4-hydrogen';
+            settings.retrievalMode = ALLOWED_MODES.includes(els.retrievalModeSelect.value) ? els.retrievalModeSelect.value : 'hybrid_rerank';
+            settings.topK = [3, 5, 8].includes(Number(els.topKSelect.value)) ? Number(els.topKSelect.value) : 5;
+            settings.useHistory = els.useHistoryToggle.checked;
+            settings.enableOcr = els.enableOcrToggle.checked;
             persistSettings();
+            updateModeSubtitle();
             closeSettings();
         });
 
+        // File upload & Drag/Drop
         els.dropZone.addEventListener('dragover', (e) => { e.preventDefault(); els.dropZone.classList.add('drag-over'); });
         els.dropZone.addEventListener('dragleave', () => els.dropZone.classList.remove('drag-over'));
         els.dropZone.addEventListener('drop', (e) => {
@@ -727,24 +1312,20 @@
             els.dropZone.classList.remove('drag-over');
             if (e.dataTransfer.files.length > 0) handleFileSelect(e.dataTransfer.files[0]);
         });
-
         els.pdfInput.addEventListener('change', () => {
             if (els.pdfInput.files.length > 0) handleFileSelect(els.pdfInput.files[0]);
         });
-
-        async function handleFileSelect(file) {
-            const isPdf = file.name.toLowerCase().endsWith('.pdf');
-            const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
-            if (!isPdf && !imageTypes.includes(file.type)) {
-                els.uploadStatus.textContent = 'Use a PDF, JPG, PNG, or WebP image.';
-                els.uploadStatus.style.color = '#C0392B';
-                els.uploadStatus.classList.remove('hidden');
-                return;
-            }
-            const image = isPdf ? null : { mimeType: file.type, data: await fileToBase64(file) };
-            els.pdfInput.value = '';
-            uploadDocument(file, image);
-        }
+        els.uploadBtn.addEventListener('click', (e) => { e.stopPropagation(); els.attachmentMenu.classList.toggle('hidden'); });
+        document.addEventListener('click', (e) => {
+            if (!els.attachmentMenu.contains(e.target) && !els.uploadBtn.contains(e.target)) els.attachmentMenu.classList.add('hidden');
+        });
+        document.querySelectorAll('[data-upload-kind]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                els.pdfInput.accept = btn.dataset.uploadKind === 'pdf' ? '.pdf' : 'image/jpeg,image/png,image/webp';
+                els.attachmentMenu.classList.add('hidden');
+                els.pdfInput.click();
+            });
+        });
 
         function fileToBase64(file) {
             return new Promise((resolve, reject) => {
@@ -755,68 +1336,98 @@
             });
         }
 
-        els.uploadBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            els.attachmentMenu.classList.toggle('hidden');
-        });
-        document.addEventListener('click', (e) => {
-            if (!els.attachmentMenu.contains(e.target) && !els.uploadBtn.contains(e.target)) {
-                els.attachmentMenu.classList.add('hidden');
+        async function handleFileSelect(file) {
+            const isPdf = file.name.toLowerCase().endsWith('.pdf');
+            const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+            if (!isPdf && !imageTypes.includes(file.type)) {
+                setStatus('Use a PDF, JPG, PNG, or WebP image.', true);
+                return;
             }
-        });
-        document.querySelectorAll('[data-upload-kind]').forEach(button => {
-            button.addEventListener('click', () => {
-                const isPdf = button.dataset.uploadKind === 'pdf';
-                els.pdfInput.accept = isPdf ? '.pdf' : 'image/jpeg,image/png,image/webp';
-                els.attachmentMenu.classList.add('hidden');
-                els.pdfInput.click();
-            });
-        });
+            const image = isPdf ? null : { name: file.name, mimeType: file.type, data: await fileToBase64(file) };
+            els.pdfInput.value = '';
+            uploadDocument(file, image);
+        }
 
-        function openNoteModal() {
-            els.attachmentMenu.classList.add('hidden');
-            els.noteError.classList.add('hidden');
-            els.noteModal.classList.remove('hidden');
-            els.noteModal.classList.add('flex');
-            els.noteText.focus();
+        async function uploadDocument(file, image) {
+            if (!file || isUploading) return;
+            if (!state.currentId) await createChat();
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('chat_id', state.currentId);
+            formData.append('enable_ocr', settings.enableOcr ? 'true' : 'false');
+
+            isUploading = true;
+            setStatus(image ? 'Checking image…' : 'Extracting text, tables & indexing into ChromaDB + BM25…', false, true);
+            els.uploadBtn.disabled = true;
+            els.uploadBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-sm"></i>';
+
+            try {
+                const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (!res.ok) {
+                    setStatus(`Upload failed: ${data.detail || 'unknown error'}`, true);
+                    return;
+                }
+                if (data.type === 'image') {
+                    selectedImage = image;
+                    renderComposerChips();
+                    setStatus('Image staged — ask your question and press Send.');
+                } else {
+                    const extras = [];
+                    if (data.page_count) extras.push(`${data.page_count} pg`);
+                    if (data.table_count) extras.push(`${data.table_count} table${data.table_count === 1 ? '' : 's'}`);
+                    if (data.ocr_pages && data.ocr_pages.length) extras.push(`OCR p.${data.ocr_pages.join(',')}`);
+                    const suffix = extras.length ? ` · ${extras.join(' · ')}` : '';
+                    setStatus(data.duplicate
+                        ? `Already indexed in this chat (${data.chunks} chunks).`
+                        : `Indexed ${data.chunks} chunks${suffix}`);
+
+                    const docRes = await fetch(`/api/chats/${encodeURIComponent(state.currentId)}/documents`);
+                    state.documents = (await docRes.json()).documents || [];
+                    els.docsCountBadge.textContent = String(state.documents.length);
+                    await fetchChats();
+                    renderComposerChips();
+                    if (state.drawerOpen && state.drawerTab === 'docs') renderDrawer();
+                }
+            } catch {
+                setStatus('Error connecting to server.', true);
+            } finally {
+                isUploading = false;
+                els.uploadBtn.disabled = false;
+                els.uploadBtn.innerHTML = '<i class="fa-solid fa-paperclip text-sm"></i>';
+            }
         }
-        function closeNoteModal() {
-            els.noteModal.classList.add('hidden');
-            els.noteModal.classList.remove('flex');
-        }
+
+        // Note modal
+        function openNoteModal() { els.attachmentMenu.classList.add('hidden'); els.noteError.classList.add('hidden'); els.noteModal.classList.remove('hidden'); els.noteModal.classList.add('flex'); els.noteText.focus(); }
+        function closeNoteModal() { els.noteModal.classList.add('hidden'); els.noteModal.classList.remove('flex'); }
         els.addNoteBtn.addEventListener('click', openNoteModal);
         els.noteClose.addEventListener('click', closeNoteModal);
         els.noteModal.addEventListener('click', (e) => { if (e.target === els.noteModal) closeNoteModal(); });
         els.noteSave.addEventListener('click', async () => {
             const text = els.noteText.value.trim();
-            if (!text) {
-                els.noteError.textContent = 'Add some text before saving.';
-                els.noteError.classList.remove('hidden');
-                return;
-            }
+            if (!text) { els.noteError.textContent = 'Add some text before saving.'; els.noteError.classList.remove('hidden'); return; }
+            if (!state.currentId) await createChat();
             els.noteSave.disabled = true;
-            els.noteSave.textContent = 'Saving...';
+            els.noteSave.textContent = 'Indexing...';
             try {
                 const res = await fetch('/api/note', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        text,
-                        name: els.noteName.value.trim() || 'Quick note',
-                        chat_id: state.currentId || 'default',
-                    }),
+                    body: JSON.stringify({ text, name: els.noteName.value.trim() || 'Quick note', chat_id: state.currentId }),
                 });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.detail || 'Unable to save note.');
-                selectedImage = null;
-                els.uploadStatus.style.color = 'var(--accent2)';
-                els.uploadStatus.textContent = `Note indexed — ${data.chunks} chunks ready.`;
-                els.uploadStatus.classList.remove('hidden');
-                els.activeDocPill.innerHTML = `<span class="document-chip"><i class="fa-solid fa-note-sticky"></i><span class="document-name">${escapeHtml(data.name)}</span><i class="fa-solid fa-circle-check"></i></span>`;
-                els.activeDocPill.classList.remove('hidden');
+                setStatus(`Note indexed — ${data.chunks} chunks ready.`);
                 els.noteText.value = '';
                 els.noteName.value = '';
                 closeNoteModal();
+                const docRes = await fetch(`/api/chats/${encodeURIComponent(state.currentId)}/documents`);
+                state.documents = (await docRes.json()).documents || [];
+                els.docsCountBadge.textContent = String(state.documents.length);
+                await fetchChats();
+                if (state.drawerOpen && state.drawerTab === 'docs') renderDrawer();
             } catch (err) {
                 els.noteError.textContent = err.message;
                 els.noteError.classList.remove('hidden');
@@ -826,56 +1437,14 @@
             }
         });
 
-        async function uploadDocument(file, image) {
-            if (!file || isUploading) return;
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('chat_id', state.currentId || 'default');
-
-            isUploading = true;
-            els.uploadStatus.classList.remove('hidden');
-            els.uploadStatus.style.color = 'var(--text-muted)';
-            els.uploadStatus.innerHTML = `<span class="typing-dots"><span></span><span></span><span></span></span> Indexing document…`;
-            els.uploadBtn.disabled = true;
-            els.uploadBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-sm"></i>';
-
-            try {
-                const res = await fetch('/api/upload', { method: 'POST', body: formData });
-                const data = await res.json();
-                if (res.ok) {
-                    selectedImage = image;
-                    const isImage = data.type === 'image';
-                    els.uploadStatus.style.color = 'var(--accent2)';
-                    els.uploadStatus.textContent = isImage
-                        ? 'Image ready — ask me anything about it.'
-                        : `Indexed — ${data.chunks} chunks ready.`;
-                    const icon = isImage ? 'fa-image' : 'fa-file-lines';
-                    els.activeDocPill.innerHTML = `<span class="document-chip"><i class="fa-solid ${icon}"></i><span class="document-name">${escapeHtml(file.name)}</span><i class="fa-solid fa-circle-check"></i></span>`;
-                    els.activeDocPill.classList.remove('hidden');
-                } else {
-                    els.uploadStatus.style.color = '#C0392B';
-                    els.uploadStatus.textContent = `Upload failed: ${data.detail || 'unknown error'}`;
-                }
-            } catch (err) {
-                els.uploadStatus.style.color = '#C0392B';
-                els.uploadStatus.textContent = 'Error connecting to server.';
-            } finally {
-                isUploading = false;
-                els.uploadBtn.disabled = false;
-                els.uploadBtn.innerHTML = '<i class="fa-solid fa-paperclip text-sm"></i>';
-            }
-        }
-
-        applyTheme(localStorage.getItem(THEME_KEY) || 'light');
-
-        const existingIds = Object.keys(state.chats);
-        if (existingIds.length) {
-            state.currentId = existingIds.sort((a, b) => b.localeCompare(a))[0];
-            renderHistory();
-            renderMessages();
-        } else {
-            createChat();
-        }
+        // Boot
+        (async function init() {
+            applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+            updateModeSubtitle();
+            await fetchChats();
+            if (state.chats.length) await loadChat(state.chats[0].id);
+            else await createChat();
+        })();
     </script>
 </body>
 </html>
