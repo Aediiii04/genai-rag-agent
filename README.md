@@ -93,13 +93,13 @@ Then visit `http://127.0.0.1:8000`.
 
 ## Usage Notes & Current Limitations
 
-- Uploaded PDFs and notes are stored in an **in-memory** ChromaDB collection (`workspace_docs`), so indexed context resets whenever the server restarts. Uploading a new PDF replaces the previous collection; saving a text note adds to it.
+- Uploaded PDFs and notes are stored in **in-memory per-chat ChromaDB collections** isolated by `chat_id`, so separate chats do not leak documents into each other. Indexed context resets whenever the server restarts; uploading a new PDF in a chat replaces that chat's collection, while saving a text note adds to it.
 - Chat history and selected model preferences persist in browser `localStorage`.
 - When using Gemini Free Tier API keys, avoid uploading sensitive personal or confidential documents/images.
 
 ## Roadmap
 
-- Persistent ChromaDB storage with per-chat document isolation and a one-click clear endpoint
+- Persistent ChromaDB storage across server restarts and a one-click clear-context endpoint
 - Multi-turn conversation memory sent to the Gemini API
 - Cloud deployment with lightweight API-based embeddings
 
