@@ -1,0 +1,206 @@
+{
+  "timestamp_utc": "2026-12-22T14:40:53.740311+00:00",
+  "dataset": "eval\\dataset.json",
+  "corpus_size": 16,
+  "query_count": 12,
+  "top_k": 5,
+  "summary": {
+    "dense": {
+      "overall": {
+        "n": 12,
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr@5": 1.0,
+        "avg_ms": 147.3,
+        "p95_ms": 602.5
+      },
+      "lexical": {
+        "n": 6,
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr@5": 1.0,
+        "avg_ms": 221.0,
+        "p95_ms": 602.5
+      },
+      "semantic": {
+        "n": 6,
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr@5": 1.0,
+        "avg_ms": 73.7,
+        "p95_ms": 108.2
+      }
+    },
+    "hybrid": {
+      "overall": {
+        "n": 12,
+        "hit@1": 0.917,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr@5": 0.958,
+        "avg_ms": 44.8,
+        "p95_ms": 69.8
+      },
+      "lexical": {
+        "n": 6,
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr@5": 1.0,
+        "avg_ms": 49.4,
+        "p95_ms": 69.8
+      },
+      "semantic": {
+        "n": 6,
+        "hit@1": 0.833,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr@5": 0.917,
+        "avg_ms": 40.1,
+        "p95_ms": 44.8
+      }
+    },
+    "hybrid_rerank": {
+      "overall": {
+        "n": 12,
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr@5": 1.0,
+        "avg_ms": 1768.6,
+        "p95_ms": 2590.6
+      },
+      "lexical": {
+        "n": 6,
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr@5": 1.0,
+        "avg_ms": 1820.8,
+        "p95_ms": 2590.6
+      },
+      "semantic": {
+        "n": 6,
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr@5": 1.0,
+        "avg_ms": 1716.4,
+        "p95_ms": 2042.9
+      }
+    }
+  },
+  "per_query": {
+    "L1": {
+      "type": "lexical",
+      "query": "USART2 peripheral base address 0x40004400 on STM32F407VG",
+      "ranks": {
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    "L2": {
+      "type": "lexical",
+      "query": "Which algorithm handles timing acquisition in OFDM labs (Schmidl-Cox)?",
+      "ranks": {
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    "L3": {
+      "type": "lexical",
+      "query": "What is the ESE and PA marks breakdown for subject 3171004?",
+      "ranks": {
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    "L4": {
+      "type": "lexical",
+      "query": "SPI1 max clock speed on APB2 with prescaler /2",
+      "ranks": {
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    "L5": {
+      "type": "lexical",
+      "query": "Which transient HTTP codes trigger automatic model failover: 429 or 503?",
+      "ranks": {
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    "L6": {
+      "type": "lexical",
+      "query": "CO-3 and CO-5 percentage weightage in Course Outcomes",
+      "ranks": {
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    "S1": {
+      "type": "semantic",
+      "query": "How do you merge rankings from keyword and vector search when their raw scores are on totally different scales?",
+      "ranks": {
+        "dense": 1,
+        "hybrid": 2,
+        "hybrid_rerank": 1
+      }
+    },
+    "S2": {
+      "type": "semantic",
+      "query": "How do we stop an uploaded file in one thread from contaminating answers in another conversation?",
+      "ranks": {
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    "S3": {
+      "type": "semantic",
+      "query": "Why do radio signals weaken and fluctuate when bouncing off buildings with no direct path?",
+      "ranks": {
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    "S4": {
+      "type": "semantic",
+      "query": "How can an AI agent compute formulas safely without allowing malicious code injection?",
+      "ranks": {
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    "S5": {
+      "type": "semantic",
+      "query": "What technique inspects the question and candidate text side by side to boost top-result precision?",
+      "ranks": {
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    "S6": {
+      "type": "semantic",
+      "query": "Keeping API keys and local database files out of packaged container images",
+      "ranks": {
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    }
+  }
+}
