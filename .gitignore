@@ -1,4 +1,29 @@
-venv/
+# Environment & secrets
 .env
+.env.*
+!.env.example
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python caches
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+
+# Local runtime, agent configs & uploaded/db files
+temp/
+.agents/
+chroma_db/
+*.sqlite
+*.sqlite3
+*.db
+*.log
+*.pdf
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/

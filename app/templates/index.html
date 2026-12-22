@@ -6,6 +6,7 @@
     <title>GenAI Agent & RAG Workspace</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -112,10 +113,10 @@
 
         .modal-backdrop { background: rgba(0,0,0,0.35); backdrop-filter: blur(2px); }
         .settings-panel { animation: riseIn 0.2s ease-out; }
-        input[type="range"] { accent-color: var(--accent); }
 
         .composer { box-shadow: 0 12px 36px rgba(74, 45, 29, 0.08); }
         .composer:focus-within { border-color: var(--accent) !important; box-shadow: 0 12px 38px rgba(194, 101, 47, 0.15); }
+        .composer.drag-over { border-color: var(--accent) !important; background: var(--accent-soft) !important; }
         .icon-button { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; transition: 0.18s ease; color: var(--text-muted); }
         .icon-button:hover { background: var(--accent-soft); color: var(--accent); }
         .icon-button:focus-visible, .suggestion-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -140,7 +141,7 @@
                 </div>
                 <div>
                     <h2 class="font-semibold text-sm leading-tight">GenAI Agent</h2>
-                    <span class="text-[11px]" style="color: var(--text-muted);">v1.2 · Gemini 3.1 + RAG</span>
+                    <span class="text-[11px]" style="color: var(--text-muted);">v1.2 · Gemini 4 + RAG</span>
                 </div>
             </div>
 
@@ -171,8 +172,6 @@
                 <h1 class="text-sm font-semibold">Your AI workspace</h1>
                 <p class="text-[11px] mt-0.5" style="color: var(--text-muted);">Ask, create, and search your documents.</p>
             </div>
-            <div class="flex items-center gap-2">
-            </div>
         </header>
 
         <div id="chat-box" class="flex-1 overflow-y-auto px-6 py-8 relative">
@@ -185,22 +184,22 @@
                     <input type="file" id="pdf-file-input" accept=".pdf,image/jpeg,image/png,image/webp" class="hidden">
                     <div id="active-doc-pill" class="hidden px-1 pb-2"></div>
                     <div class="flex items-end gap-1.5">
-                    <button type="button" id="upload-btn" class="icon-button flex-shrink-0" title="Attach a PDF or image" aria-label="Attach a PDF or image">
-                        <i class="fa-solid fa-paperclip text-sm"></i>
-                    </button>
-                    <div id="attachment-menu" class="attachment-menu hidden" role="menu" aria-label="Add context">
-                        <button type="button" class="attachment-option" data-upload-kind="pdf" role="menuitem"><i class="fa-solid fa-file-pdf"></i><span><span class="block text-xs font-semibold">PDF document</span><span class="block text-[11px]" style="color: var(--text-muted);">Index it for RAG</span></span></button>
-                        <button type="button" class="attachment-option" data-upload-kind="image" role="menuitem"><i class="fa-solid fa-image"></i><span><span class="block text-xs font-semibold">Photo or image</span><span class="block text-[11px]" style="color: var(--text-muted);">Analyze it in chat</span></span></button>
-                        <button type="button" id="add-note-btn" class="attachment-option" role="menuitem"><i class="fa-solid fa-note-sticky"></i><span><span class="block text-xs font-semibold">Text note</span><span class="block text-[11px]" style="color: var(--text-muted);">Add notes to your RAG context</span></span></button>
-                    </div>
-                    <textarea id="user-input" required rows="1" placeholder="Message GenAI Agent…"
-                        class="flex-1 resize-none bg-transparent outline-none text-[15px] max-h-40 py-1.5 px-1"></textarea>
-                    <span id="char-count" class="text-[11px] mb-2" style="color: var(--text-muted);"></span>
-                    <button type="submit" id="send-btn"
-                        class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition disabled:opacity-40"
-                        style="background: var(--accent); color: white;">
-                        <i class="fa-solid fa-arrow-up text-xs" id="send-icon"></i>
-                    </button>
+                        <button type="button" id="upload-btn" class="icon-button flex-shrink-0" title="Attach a PDF or image" aria-label="Attach a PDF or image">
+                            <i class="fa-solid fa-paperclip text-sm"></i>
+                        </button>
+                        <div id="attachment-menu" class="attachment-menu hidden" role="menu" aria-label="Add context">
+                            <button type="button" class="attachment-option" data-upload-kind="pdf" role="menuitem"><i class="fa-solid fa-file-pdf"></i><span><span class="block text-xs font-semibold">PDF document</span><span class="block text-[11px]" style="color: var(--text-muted);">Index it for RAG</span></span></button>
+                            <button type="button" class="attachment-option" data-upload-kind="image" role="menuitem"><i class="fa-solid fa-image"></i><span><span class="block text-xs font-semibold">Photo or image</span><span class="block text-[11px]" style="color: var(--text-muted);">Analyze it in chat</span></span></button>
+                            <button type="button" id="add-note-btn" class="attachment-option" role="menuitem"><i class="fa-solid fa-note-sticky"></i><span><span class="block text-xs font-semibold">Text note</span><span class="block text-[11px]" style="color: var(--text-muted);">Add notes to your RAG context</span></span></button>
+                        </div>
+                        <textarea id="user-input" required rows="1" placeholder="Message GenAI Agent…"
+                            class="flex-1 resize-none bg-transparent outline-none text-[15px] max-h-40 py-1.5 px-1"></textarea>
+                        <span id="char-count" class="text-[11px] mb-2" style="color: var(--text-muted);"></span>
+                        <button type="submit" id="send-btn"
+                            class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition disabled:opacity-40"
+                            style="background: var(--accent); color: white;">
+                            <i class="fa-solid fa-arrow-up text-xs" id="send-icon"></i>
+                        </button>
                     </div>
                     <div id="upload-status" class="hidden text-[11px] px-1 pt-1.5" aria-live="polite"></div>
                 </div>
@@ -215,19 +214,18 @@
         <div class="settings-panel w-80 rounded-2xl border p-5 shadow-xl" style="background: var(--surface); border-color: var(--border);">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="font-semibold text-sm">Settings</h3>
-                <button id="settings-close" class="text-sm" style="color: var(--text-muted);"><i class="fa-solid fa-xmark"></i></button>
+                <button id="settings-close" type="button" class="text-sm" style="color: var(--text-muted);" aria-label="Close settings"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <label class="text-xs font-medium" style="color: var(--text-muted);">Model</label>
-            <select id="model-select" class="w-full mt-1 mb-4 px-3 py-2 rounded-lg border text-sm bg-transparent" style="border-color: var(--border);">
-                <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
-                <option value="gemini-3.1-flash">gemini-3.1-flash</option>
-                <option value="gemini-3.1-pro">gemini-3.1-pro</option>
+            <label for="model-select" class="text-xs font-medium" style="color: var(--text-muted);">Model (Free Tier)</label>
+            <select id="model-select" class="w-full mt-1 mb-3 px-3 py-2 rounded-lg border text-sm" style="border-color: var(--border); background: var(--surface); color: var(--text);">
+                <option value="gemini-4-hydrogen">gemini-4-hydrogen (Latest)</option>
+                <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast)</option>
             </select>
-            <label class="text-xs font-medium flex justify-between" style="color: var(--text-muted);">
-                Temperature <span id="temp-value">0.7</span>
-            </label>
-            <input type="range" id="temp-slider" min="0" max="1.5" step="0.1" value="0.7" class="w-full mt-1">
-            <button id="settings-save" class="w-full mt-5 py-2 rounded-lg text-sm font-medium text-white" style="background: var(--accent);">
+            <p class="text-xs leading-5" style="color: var(--text-muted);">
+                Sampling settings (temperature) are managed automatically by these models.
+            </p>
+            <button id="settings-save" type="button" class="w-full mt-5 py-2 rounded-lg text-sm font-medium text-white" style="background: var(--accent);">
                 Save
             </button>
         </div>
@@ -250,6 +248,13 @@
     <script>
         marked.setOptions({ breaks: true, gfm: true });
 
+        const ALLOWED_MODELS = [
+            'gemini-4-hydrogen',
+            'gemini-3.8-flash',
+            'gemini-3.5-flash-lite',
+        ];
+        const DEFAULT_MODEL = 'gemini-4-hydrogen';
+
         const els = {
             form: document.getElementById('chat-form'),
             input: document.getElementById('user-input'),
@@ -268,11 +273,7 @@
             settingsClose: document.getElementById('settings-close'),
             settingsSave: document.getElementById('settings-save'),
             modelSelect: document.getElementById('model-select'),
-            tempSlider: document.getElementById('temp-slider'),
-            tempValue: document.getElementById('temp-value'),
-            modelBadge: document.getElementById('model-badge'),
             dropZone: document.getElementById('drop-zone'),
-            dropZoneLabel: document.getElementById('drop-zone-label'),
             pdfInput: document.getElementById('pdf-file-input'),
             uploadBtn: document.getElementById('upload-btn'),
             attachmentMenu: document.getElementById('attachment-menu'),
@@ -295,15 +296,29 @@
             chats: JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'),
             currentId: null,
         };
-        let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null') || {
-            model: 'gemini-3.1-flash-lite',
-            temperature: 0.7,
+        const rawSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null') || {};
+        let settings = {
+            model: ALLOWED_MODELS.includes(rawSettings.model) ? rawSettings.model : DEFAULT_MODEL,
         };
         let abortController = null;
         let isStreaming = false;
+        let selectedImage = null;
+        let isUploading = false;
 
         function persistChats() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.chats)); }
         function persistSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+        persistSettings();
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function renderMarkdown(md) {
+            const rawHtml = marked.parse(md || '');
+            return window.DOMPurify ? DOMPurify.sanitize(rawHtml) : escapeHtml(md || '');
+        }
 
         function createChat() {
             const id = 'c_' + Date.now();
@@ -369,12 +384,6 @@
 
         function currentChat() { return state.chats[state.currentId]; }
 
-        function escapeHtml(str) {
-            const div = document.createElement('div');
-            div.textContent = str;
-            return div.innerHTML;
-        }
-
         function attachCodeCopyButtons(container) {
             container.querySelectorAll('pre').forEach((pre) => {
                 if (pre.querySelector('.code-copy-btn')) return;
@@ -410,7 +419,7 @@
                 'Brainstorm ideas with me',
             ];
             const workspaces = [
-                ['fa-file-user', 'Resume builder', 'Build an ATS-ready resume from your real experience.', 'Let’s build your resume. What role are you targeting, and what is your most recent work experience?'],
+                ['fa-file-lines', 'Resume builder', 'Build an ATS-ready resume from your real experience.', 'Let’s build your resume. What role are you targeting, and what is your most recent work experience?'],
                 ['fa-pen-nib', 'Essay writer', 'Plan, draft, and refine a well-structured essay.', 'Let’s start your essay. What is the topic, your study level, and the required word count?'],
                 ['fa-envelope', 'Email assistant', 'Write clear, polished emails for any situation.', 'I’ll help draft the email. Who is it for, what do you need to say, and what tone should it have?'],
                 ['fa-wand-magic-sparkles', 'Prompt generator', 'Turn a rough idea into a high-quality AI prompt.', 'Tell me what you want an AI to help with, who the output is for, and your preferred format.'],
@@ -460,11 +469,15 @@
                     </div>
                 `;
             }
+            const bodyHtml = msg.text ? renderMarkdown(msg.text) : '';
+            const errorHtml = msg.error
+                ? `<div class="${msg.text ? 'mt-2' : ''}" style="color:#C0392B;">${escapeHtml(msg.error)}</div>`
+                : '';
             return `
                 <div class="flex gap-3.5 msg-group msg-enter">
                     <div class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-white text-[11px] font-semibold mt-0.5" style="background: var(--accent);">AI</div>
                     <div class="flex-1 min-w-0">
-                        <div class="bot-response msg-prose text-[15px] pt-0.5">${marked.parse(msg.text || '')}</div>
+                        <div class="bot-response msg-prose text-[15px] pt-0.5">${bodyHtml}${errorHtml}</div>
                         <div class="flex gap-3 mt-1.5">
                             <button class="msg-action-btn copy-msg-btn text-xs" style="color: var(--text-muted);"><i class="fa-solid fa-copy mr-1"></i>Copy</button>
                             ${isLast ? `<button class="msg-action-btn regen-btn text-xs" style="color: var(--text-muted);"><i class="fa-solid fa-rotate-right mr-1"></i>Regenerate</button>` : ''}
@@ -523,7 +536,7 @@
             els.sendIcon.className = streaming ? 'fa-solid fa-stop text-xs' : 'fa-solid fa-arrow-up text-xs';
         }
 
-        async function streamResponse(prompt, botMsgObj, botContainerEl) {
+        async function streamResponse(prompt, botMsgObj, botContainerEl, imageToSend = null) {
             const responseDiv = botContainerEl.querySelector('.bot-response');
             responseDiv.classList.add('cursor-blink');
             responseDiv.innerHTML = `<span class="typing-dots"><span></span><span></span><span></span></span>`;
@@ -535,6 +548,7 @@
             setStreamingUI(true);
 
             let rawText = '';
+            let errorMessage = null;
             let firstChunk = true;
 
             try {
@@ -544,9 +558,8 @@
                     body: JSON.stringify({
                         prompt,
                         model: settings.model,
-                        temperature: settings.temperature,
-                        image_data: selectedImage?.data || null,
-                        image_mime_type: selectedImage?.mimeType || null,
+                        image_data: imageToSend?.data || null,
+                        image_mime_type: imageToSend?.mimeType || null,
                     }),
                     signal: abortController.signal,
                 });
@@ -573,19 +586,19 @@
                         if (payload.type === 'chunk') {
                             if (firstChunk) { responseDiv.innerHTML = ''; firstChunk = false; }
                             rawText += payload.text;
-                            responseDiv.innerHTML = marked.parse(rawText);
+                            responseDiv.innerHTML = renderMarkdown(rawText);
                             attachCodeCopyButtons(responseDiv);
                             if (isNearBottom()) els.chatBox.scrollTop = els.chatBox.scrollHeight;
                         } else if (payload.type === 'error') {
-                            responseDiv.innerHTML = `<span style="color:#C0392B;">${escapeHtml(payload.message)}</span>`;
+                            errorMessage = payload.message || 'Model returned an error.';
                         }
                     }
                 }
             } catch (err) {
                 if (err.name !== 'AbortError') {
-                    responseDiv.innerHTML = `<span style="color:#C0392B;">Error: ${escapeHtml(err.message)}. Check server connection.</span>`;
+                    errorMessage = `Error: ${err.message}. Check server connection.`;
                 } else if (!rawText) {
-                    responseDiv.innerHTML = `<span style="color: var(--text-muted);">Stopped.</span>`;
+                    rawText = 'Stopped.';
                 }
             } finally {
                 responseDiv.classList.remove('cursor-blink');
@@ -593,12 +606,14 @@
                 setStreamingUI(false);
                 abortController = null;
                 botMsgObj.text = rawText;
+                if (errorMessage) botMsgObj.error = errorMessage;
+                else delete botMsgObj.error;
                 persistChats();
                 renderMessages();
             }
         }
 
-        async function sendMessage(userMessage) {
+        async function sendMessage(userMessage, imageToSend = null) {
             const chat = currentChat();
             chat.messages.push({ role: 'user', text: userMessage });
             if (chat.messages.length === 1) {
@@ -611,7 +626,7 @@
             renderMessages();
 
             const botContainerEl = els.messagesWrap.lastElementChild;
-            await streamResponse(userMessage, botMsgObj, botContainerEl);
+            await streamResponse(userMessage, botMsgObj, botContainerEl, imageToSend);
         }
 
         async function regenerateLast() {
@@ -623,10 +638,11 @@
             if (!lastUserMsg) return;
 
             chat.messages[lastAssistantIdx].text = '';
+            delete chat.messages[lastAssistantIdx].error;
             persistChats();
             renderMessages();
             const botContainerEl = els.messagesWrap.lastElementChild;
-            await streamResponse(lastUserMsg.text, chat.messages[lastAssistantIdx], botContainerEl);
+            await streamResponse(lastUserMsg.text, chat.messages[lastAssistantIdx], botContainerEl, null);
         }
 
         els.input.addEventListener('input', () => {
@@ -648,14 +664,17 @@
                 if (abortController) abortController.abort();
                 return;
             }
+            if (isUploading) return;
             const userMessage = els.input.value.trim();
             if (!userMessage) return;
-            
+
+            // Capture attached image before clearing the composer state.
+            const imageToSend = selectedImage;
+
             els.input.value = '';
             els.input.style.height = 'auto';
             els.charCount.textContent = '';
-            
-            selectedFile = null;
+
             selectedImage = null;
             els.pdfInput.value = '';
             els.activeDocPill.classList.add('hidden');
@@ -664,7 +683,7 @@
             els.uploadStatus.textContent = '';
 
             if (!state.currentId) createChat();
-            sendMessage(userMessage);
+            sendMessage(userMessage, imageToSend);
         });
 
         els.newChatBtn.addEventListener('click', () => {
@@ -684,8 +703,6 @@
 
         function openSettings() {
             els.modelSelect.value = settings.model;
-            els.tempSlider.value = settings.temperature;
-            els.tempValue.textContent = settings.temperature;
             els.settingsModal.classList.remove('hidden');
             els.settingsModal.classList.add('flex');
         }
@@ -696,20 +713,11 @@
         els.settingsBtn.addEventListener('click', openSettings);
         els.settingsClose.addEventListener('click', closeSettings);
         els.settingsModal.addEventListener('click', (e) => { if (e.target === els.settingsModal) closeSettings(); });
-        els.tempSlider.addEventListener('input', () => { els.tempValue.textContent = els.tempSlider.value; });
         els.settingsSave.addEventListener('click', () => {
-            settings.model = els.modelSelect.value;
-            settings.temperature = parseFloat(els.tempSlider.value);
+            settings.model = ALLOWED_MODELS.includes(els.modelSelect.value) ? els.modelSelect.value : DEFAULT_MODEL;
             persistSettings();
-            
-            if(els.modelBadge) els.modelBadge.textContent = settings.model;
-            
             closeSettings();
         });
-
-        let selectedFile = null;
-        let selectedImage = null;
-        let isUploading = false;
 
         els.dropZone.addEventListener('dragover', (e) => { e.preventDefault(); els.dropZone.classList.add('drag-over'); });
         els.dropZone.addEventListener('dragleave', () => els.dropZone.classList.remove('drag-over'));
@@ -728,13 +736,11 @@
             const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
             if (!isPdf && !imageTypes.includes(file.type)) {
                 els.uploadStatus.textContent = 'Use a PDF, JPG, PNG, or WebP image.';
-                els.uploadStatus.className = 'text-[11px] mt-2';
                 els.uploadStatus.style.color = '#C0392B';
                 els.uploadStatus.classList.remove('hidden');
                 return;
             }
             const image = isPdf ? null : { mimeType: file.type, data: await fileToBase64(file) };
-            // Reset this control now so selecting the same file again still fires change.
             els.pdfInput.value = '';
             uploadDocument(file, image);
         }
@@ -748,7 +754,15 @@
             });
         }
 
-        els.uploadBtn.addEventListener('click', () => els.attachmentMenu.classList.toggle('hidden'));
+        els.uploadBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            els.attachmentMenu.classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+            if (!els.attachmentMenu.contains(e.target) && !els.uploadBtn.contains(e.target)) {
+                els.attachmentMenu.classList.add('hidden');
+            }
+        });
         document.querySelectorAll('[data-upload-kind]').forEach(button => {
             button.addEventListener('click', () => {
                 const isPdf = button.dataset.uploadKind === 'pdf';
@@ -789,6 +803,7 @@
                 });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.detail || 'Unable to save note.');
+                selectedImage = null;
                 els.uploadStatus.style.color = 'var(--accent2)';
                 els.uploadStatus.textContent = `Note indexed — ${data.chunks} chunks ready.`;
                 els.uploadStatus.classList.remove('hidden');
@@ -822,12 +837,12 @@
                 const res = await fetch('/api/upload', { method: 'POST', body: formData });
                 const data = await res.json();
                 if (res.ok) {
-                    selectedFile = file;
                     selectedImage = image;
-                    els.uploadStatus.style.color = 'var(--accent2)';
-                    els.uploadStatus.textContent = `Indexed — ${data.chunks} chunks ready.`;
                     const isImage = data.type === 'image';
-                    els.uploadStatus.textContent = isImage ? 'Image ready — ask me anything about it.' : `Indexed — ${data.chunks} chunks ready.`;
+                    els.uploadStatus.style.color = 'var(--accent2)';
+                    els.uploadStatus.textContent = isImage
+                        ? 'Image ready — ask me anything about it.'
+                        : `Indexed — ${data.chunks} chunks ready.`;
                     const icon = isImage ? 'fa-image' : 'fa-file-lines';
                     els.activeDocPill.innerHTML = `<span class="document-chip"><i class="fa-solid ${icon}"></i><span class="document-name">${escapeHtml(file.name)}</span><i class="fa-solid fa-circle-check"></i></span>`;
                     els.activeDocPill.classList.remove('hidden');
@@ -846,7 +861,6 @@
         }
 
         applyTheme(localStorage.getItem(THEME_KEY) || 'light');
-        if(els.modelBadge) els.modelBadge.textContent = settings.model;
 
         const existingIds = Object.keys(state.chats);
         if (existingIds.length) {

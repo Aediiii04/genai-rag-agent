@@ -6,6 +6,8 @@ google-genai
 python-dotenv
 chromadb
 langchain-community
+langchain-core
+langchain-text-splitters
 langchain-huggingface
 sentence-transformers
 pypdf

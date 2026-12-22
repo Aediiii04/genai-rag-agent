@@ -15,3 +15,7 @@ temp/
 *.pdf
 .vscode/
 node_modules/
+.agents/
+chroma_db/
+*.sqlite3
+README.md
