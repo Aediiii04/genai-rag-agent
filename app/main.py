@@ -2,7 +2,6 @@ import base64
 import json
 import os
 import re
-import shutil
 import tempfile
 import time
 from pathlib import Path
@@ -17,6 +16,7 @@ from google.genai import errors, types
 from pydantic import BaseModel, Field
 
 from app import db
+from app.agent import run_agent_stream, verify_grounding
 from app.ingest import render_pdf_page_png
 from app.rag import (
     UPLOADS_DIR,
@@ -92,6 +92,8 @@ class QueryRequest(BaseModel):
     top_k: int = Field(default=5, ge=1, le=10)
     doc_id_filter: str | None = None
     use_history: bool = True
+    agent_mode: bool = False
+    verify_grounding: bool = True
     persist_user: bool = True
     replace_last_assistant: bool = False
     image_data: str | None = None
@@ -118,7 +120,6 @@ def _generate_text_with_fallback(
     model_order: list[str],
     system_instruction: str | None = None,
 ) -> tuple[str, str | None]:
-    """Run a non-streaming Gemini helper call with retry/fallback."""
     config = (
         types.GenerateContentConfig(system_instruction=system_instruction)
         if system_instruction
@@ -177,7 +178,6 @@ def _rewrite_query(
     prompt: str,
     history: list[dict[str, str]],
 ) -> str:
-    """Turn a context-dependent follow-up into a standalone retrieval query."""
     recent_turns = history[-4:]
     transcript = "\n".join(
         f"{'User' if t['role'] == 'user' else 'Assistant'}: {t['text'][:350]}"
@@ -190,11 +190,7 @@ def _rewrite_query(
         "document retrieval (keeping any exact names, numbers, model IDs, or acronyms). "
         "If the question is already standalone, return it unchanged. Output ONLY the query."
     )
-    rewritten, _ = _generate_text_with_fallback(
-        client,
-        rewrite_prompt,
-        FAST_HELPER_ORDER,
-    )
+    rewritten, _ = _generate_text_with_fallback(client, rewrite_prompt, FAST_HELPER_ORDER)
     if not rewritten or len(rewritten) > 300:
         return prompt
     return rewritten.strip().strip('"').strip("'")
@@ -216,11 +212,6 @@ def _build_conversation_contents(
     image_bytes: bytes | None = None,
     image_mime_type: str | None = None,
 ) -> tuple[list[types.Content], str | None]:
-    """
-    Build strictly alternating user/model Content list for Gemini.
-    Any leading assistant greeting (from a guided workspace card) is returned
-    separately so it can be folded into system_instruction.
-    """
     leading_greeting: str | None = None
     contents: list[types.Content] = []
 
@@ -239,9 +230,7 @@ def _build_conversation_contents(
                 parts=[types.Part.from_text(text=f"{prev_text}\n\n{text}")],
             )
         else:
-            contents.append(
-                types.Content(role=role, parts=[types.Part.from_text(text=text)])
-            )
+            contents.append(types.Content(role=role, parts=[types.Part.from_text(text=text)]))
 
     current_parts = [types.Part.from_text(text=user_turn_prompt)]
     if image_bytes and image_mime_type:
@@ -461,7 +450,7 @@ async def upload_note(note: TextNoteRequest):
 
 
 # ---------------------------------------------------------------------------
-# Streaming RAG Chat API (Multi-turn + Query Rewriting + Citations + Fallback)
+# Streaming RAG + Agentic Research Mode API
 # ---------------------------------------------------------------------------
 @app.post("/api/chat")
 async def chat_stream(request_data: QueryRequest):
@@ -496,7 +485,7 @@ async def chat_stream(request_data: QueryRequest):
             else None
         )
 
-        # Decode image early so we never persist orphaned user messages on bad input
+        # Decode image before persisting user message
         image_bytes: bytes | None = None
         image_mime_type: str | None = None
         if request_data.image_data:
@@ -513,7 +502,6 @@ async def chat_stream(request_data: QueryRequest):
                 return
             image_mime_type = request_data.image_mime_type
 
-        # Manage chat history persistence cleanly
         if request_data.replace_last_assistant:
             _delete_last_assistant_message(chat_id)
 
@@ -525,17 +513,100 @@ async def chat_stream(request_data: QueryRequest):
             existing_msgs = db.get_messages(chat_id)
             if not any(m["role"] == "user" for m in existing_msgs):
                 short_title = prompt[:42] + ("…" if len(prompt) > 42 else "")
-                # Keep custom starter workspace titles intact
                 chats = {c["id"]: c for c in db.list_chats()}
                 if chats.get(chat_id, {}).get("title", "New chat") == "New chat":
                     db.rename_chat(chat_id, short_title)
             db.add_message(chat_id=chat_id, role="user", content=prompt)
 
         client = genai.Client(api_key=api_key)
+        base_sys = (
+            "You are a helpful, precise Applied GenAI workspace assistant. "
+            "Format structured answers cleanly using Markdown. "
+            "Use LaTeX ($...$ for inline, $$...$$ for display) for mathematical equations."
+        )
 
-        # Check documents in chat and perform hybrid retrieval
+        # ---- Branch A: Agentic Research Mode (Tool Calling Loop) ----
+        if request_data.agent_mode:
+            contents, leading_greeting = _build_conversation_contents(
+                history=raw_history,
+                user_turn_prompt=prompt,
+                image_bytes=image_bytes,
+                image_mime_type=image_mime_type,
+            )
+            if leading_greeting:
+                base_sys += f'\n\nContext: This chat began with your opening prompt: "{leading_greeting}"'
+
+            final_payload: dict[str, Any] | None = None
+            for ev_type, payload in run_agent_stream(
+                client=client,
+                chat_id=chat_id,
+                initial_contents=contents,
+                models_to_try=models_to_try,
+                retrieval_mode=retrieval_mode,
+                top_k=request_data.top_k,
+                doc_id_filter=doc_id_filter,
+                system_instruction=base_sys,
+                retryable_codes=RETRYABLE_CODES,
+            ):
+                if ev_type == "final_ready":
+                    final_payload = payload
+                elif ev_type == "error":
+                    err_msg = payload.get("message", "Agent failed.")
+                    db.add_message(chat_id=chat_id, role="assistant", content="", error=err_msg)
+                    yield sse("error", {"message": err_msg})
+                    return
+                else:
+                    yield sse(ev_type, payload)
+
+            if not final_payload:
+                return
+
+            final_text = final_payload["text"]
+            citations = final_payload["citations"]
+            trace = final_payload["trace"]
+            used_model = final_payload["model_used"]
+            tool_outputs = final_payload["tool_outputs"]
+
+            if request_data.verify_grounding and citations and final_text:
+                yield sse("grounding_status", {"status": "checking"})
+                report = verify_grounding(
+                    client=client,
+                    question=prompt,
+                    answer=final_text,
+                    citations=citations,
+                    tool_outputs=tool_outputs,
+                    model_order=FAST_HELPER_ORDER,
+                    retryable_codes=RETRYABLE_CODES,
+                )
+                trace["grounding"] = report
+                yield sse("grounding", {"report": report})
+
+            msg_id = db.add_message(
+                chat_id=chat_id,
+                role="assistant",
+                content=final_text,
+                citations=citations or None,
+                trace=trace,
+                model_used=used_model,
+            )
+            yield sse(
+                "done",
+                {
+                    "message_id": msg_id,
+                    "model_used": used_model,
+                    "citations": citations,
+                    "trace": trace,
+                },
+            )
+            return
+
+        # ---- Branch B: Standard Single-Pass Hybrid RAG (Fast Streaming) ----
         chat_docs = db.list_documents(chat_id)
-        doc_page_counts = {d["id"]: int(d.get("page_count", 0)) for d in chat_docs if d.get("doc_type") == "pdf"}
+        doc_page_counts = {
+            d["id"]: int(d.get("page_count", 0))
+            for d in chat_docs
+            if d.get("doc_type") == "pdf"
+        }
         citations: list[dict[str, Any]] = []
         trace: dict[str, Any] | None = None
         retrieved_context = ""
@@ -558,6 +629,7 @@ async def chat_stream(request_data: QueryRequest):
             )
             chunks = ret["chunks"]
             trace = ret["trace"]
+            trace["agent_mode"] = False
             trace["effective_query"] = effective_query
             trace["query_rewritten"] = rewritten
             trace["doc_filter"] = doc_id_filter
@@ -574,7 +646,7 @@ async def chat_stream(request_data: QueryRequest):
                             "page": c["page"],
                             "total_pages": doc_page_counts.get(doc_id, 0),
                             "element_type": c["element_type"],
-                            "text": c["text"][:2000],
+                            "text": c["text"][:2200],
                             "dense_rank": c.get("dense_rank"),
                             "dense_score": c.get("dense_score"),
                             "bm25_rank": c.get("bm25_rank"),
@@ -585,12 +657,7 @@ async def chat_stream(request_data: QueryRequest):
                         }
                     )
 
-        # Build system instruction + conversation contents
-        sys_parts: list[str] = [
-            "You are a helpful, precise Applied GenAI workspace assistant. "
-            "Format structured answers cleanly using Markdown. "
-            "Use LaTeX ($...$ for inline, $$...$$ for display) for mathematical equations."
-        ]
+        sys_parts = [base_sys]
         if retrieved_context:
             sys_parts.append(
                 "When answering using the provided document excerpts, cite each factual "
@@ -614,23 +681,12 @@ async def chat_stream(request_data: QueryRequest):
         )
         if leading_greeting:
             sys_parts.append(
-                f"Context: This chat began with your opening prompt: \"{leading_greeting}\""
+                f'Context: This chat began with your opening prompt: "{leading_greeting}"'
             )
 
-        system_instruction = "\n\n".join(sys_parts)
-        config = types.GenerateContentConfig(system_instruction=system_instruction)
+        config = types.GenerateContentConfig(system_instruction="\n\n".join(sys_parts))
+        yield sse("meta", {"chat_id": chat_id, "citations": citations, "trace": trace})
 
-        # Emit retrieval metadata immediately so the UI shows trace + citation pills right away
-        yield sse(
-            "meta",
-            {
-                "chat_id": chat_id,
-                "citations": citations,
-                "trace": trace,
-            },
-        )
-
-        # Stream response with automatic multi-model fallback
         try:
             last_error: Any = None
             for idx, candidate_model in enumerate(models_to_try):
@@ -652,6 +708,20 @@ async def chat_stream(request_data: QueryRequest):
                         print(f"[fallback] '{model_name}' busy; answered with '{candidate_model}'")
 
                     final_text = "".join(full_text_parts)
+                    if request_data.verify_grounding and citations and final_text and trace is not None:
+                        yield sse("grounding_status", {"status": "checking"})
+                        report = verify_grounding(
+                            client=client,
+                            question=prompt,
+                            answer=final_text,
+                            citations=citations,
+                            tool_outputs=[],
+                            model_order=FAST_HELPER_ORDER,
+                            retryable_codes=RETRYABLE_CODES,
+                        )
+                        trace["grounding"] = report
+                        yield sse("grounding", {"report": report})
+
                     msg_id = db.add_message(
                         chat_id=chat_id,
                         role="assistant",

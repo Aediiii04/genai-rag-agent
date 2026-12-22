@@ -24,7 +24,10 @@
             --accent2: #2F6F62;
             --accent-soft: #F3E4D8;
             --accent2-soft: #DEEAE6;
+            --amber: #B7791F;
+            --amber-soft: #FEFCBF;
             --danger: #C0392B;
+            --danger-soft: #FDECEA;
         }
         [data-theme="dark"] {
             --bg: #1B1A17;
@@ -37,7 +40,10 @@
             --accent2: #4FA795;
             --accent-soft: #3A2A20;
             --accent2-soft: #1E332E;
+            --amber: #E9B949;
+            --amber-soft: #3B3018;
             --danger: #E06C5F;
+            --danger-soft: #3E2220;
         }
         * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
         body { background: var(--bg); color: var(--text); transition: background 0.2s, color 0.2s; }
@@ -101,6 +107,38 @@
             padding: 0.2rem 0.48rem; border-radius: 0.48rem; font-size: 10.5px; font-weight: 500;
             background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border);
         }
+        .grounding-pill {
+            display: inline-flex; align-items: center; gap: 0.32rem; cursor: pointer;
+            padding: 0.2rem 0.52rem; border-radius: 0.48rem; font-size: 10.5px; font-weight: 600;
+            border: 1px solid transparent; transition: filter 0.12s ease;
+        }
+        .grounding-pill:hover { filter: brightness(1.08); }
+        .grounding-grounded { background: var(--accent2-soft); color: var(--accent2); border-color: color-mix(in srgb, var(--accent2) 32%, transparent); }
+        .grounding-partially_grounded { background: var(--amber-soft); color: var(--amber); border-color: color-mix(in srgb, var(--amber) 35%, transparent); }
+        .grounding-unsupported { background: var(--danger-soft); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
+        .grounding-not_applicable, .grounding-unavailable { background: var(--surface-2); color: var(--text-muted); border-color: var(--border); }
+
+        .agent-steps-box {
+            border: 1px solid var(--border); border-radius: 0.75rem;
+            background: var(--surface-2); margin-bottom: 0.65rem; overflow: hidden;
+        }
+        .agent-steps-box summary {
+            list-style: none; cursor: pointer; padding: 0.45rem 0.7rem;
+            display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+            font-size: 11.5px; font-weight: 600; color: var(--text-muted);
+        }
+        .agent-steps-box summary::-webkit-details-marker { display: none; }
+        .agent-steps-list { border-top: 1px solid var(--border); padding: 0.5rem 0.7rem; space-y: 0.35rem; }
+        .agent-step-row {
+            display: flex; align-items: flex-start; gap: 0.5rem;
+            padding: 0.28rem 0; font-size: 11px; line-height: 1.45;
+        }
+        .agent-step-row + .agent-step-row { border-top: 1px dashed var(--border); }
+        .tool-name-tag {
+            font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 10px; font-weight: 600;
+            padding: 0.1rem 0.38rem; border-radius: 0.35rem; background: var(--accent-soft); color: var(--accent);
+            flex-shrink: 0;
+        }
 
         .cursor-blink::after {
             content: '▍'; display: inline-block; color: var(--accent);
@@ -115,7 +153,6 @@
 
         @keyframes riseIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
         .msg-enter { animation: riseIn 0.28s ease-out; }
-
         .aurora-wrap { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
         .aurora-blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: 0.28; }
         .aurora-1 { width: 420px; height: 420px; background: var(--accent); top: -10%; left: 10%; }
@@ -148,12 +185,15 @@
         .icon-button { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; transition: 0.16s ease; color: var(--text-muted); }
         .icon-button:hover { background: var(--accent-soft); color: var(--accent); }
         .header-pill {
-            display: inline-flex; align-items: center; gap: 0.4rem;
-            padding: 0.4rem 0.72rem; border-radius: 0.65rem; font-size: 12px; font-weight: 500;
+            display: inline-flex; align-items: center; gap: 0.38rem;
+            padding: 0.38rem 0.68rem; border-radius: 0.65rem; font-size: 12px; font-weight: 500;
             border: 1px solid var(--border); background: var(--surface); color: var(--text);
-            transition: border-color 0.15s ease, background 0.15s ease;
+            transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
         }
         .header-pill:hover { border-color: var(--accent); background: var(--accent-soft); }
+        .header-pill.agent-on {
+            border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600;
+        }
         .document-chip { display: inline-flex; align-items: center; gap: .45rem; max-width: 100%; padding: .34rem .55rem; border-radius: .65rem; color: var(--accent2); background: var(--accent2-soft); font-size: 11px; font-weight: 600; }
         .document-chip .document-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 210px; }
         .tool-card { text-align: left; padding: 0.95rem; border: 1px solid var(--border); border-radius: 0.95rem; background: var(--surface); transition: transform .16s ease, border-color .16s ease; }
@@ -173,7 +213,6 @@
 </head>
 <body class="min-h-screen h-screen flex overflow-hidden app-shell" data-theme="dark">
 
-    <!-- Mobile Sidebar Overlay -->
     <div id="sidebar-backdrop" class="fixed inset-0 bg-black/40 z-30 hidden md:hidden"></div>
 
     <!-- Left Sidebar -->
@@ -186,7 +225,7 @@
                     </div>
                     <div>
                         <h2 class="font-semibold text-sm leading-tight">GenAI Agent</h2>
-                        <span class="text-[11px]" style="color: var(--text-muted);">v2.0 · Hybrid RAG + Rerank</span>
+                        <span class="text-[11px]" style="color: var(--text-muted);">v2.1 · Agentic Hybrid RAG</span>
                     </div>
                 </div>
                 <button id="sidebar-close-btn" class="md:hidden icon-button" aria-label="Close sidebar"><i class="fa-solid fa-xmark text-sm"></i></button>
@@ -209,27 +248,31 @@
                 <i class="fa-solid fa-sun text-xs" id="theme-icon"></i>
                 <span id="theme-label">Light mode</span>
             </button>
-            <div class="text-[10.5px] px-3 pt-2" style="color: var(--text-muted);">SQLite · ChromaDB · BM25 · FlashRank</div>
+            <div class="text-[10.5px] px-3 pt-2" style="color: var(--text-muted);">SQLite · Chroma · BM25 · FlashRank · Tools</div>
         </div>
     </aside>
 
     <!-- Main Chat Column -->
     <main class="flex-1 flex flex-col min-w-0 h-screen relative">
-        <header class="app-header border-b px-4 md:px-6 py-3 flex justify-between items-center gap-3 relative z-10" style="border-color: var(--border);">
+        <header class="app-header border-b px-4 md:px-6 py-3 flex justify-between items-center gap-2 relative z-10" style="border-color: var(--border);">
             <div class="flex items-center gap-2.5 min-w-0">
                 <button id="sidebar-open-btn" class="md:hidden icon-button flex-shrink-0" aria-label="Open chats"><i class="fa-solid fa-bars text-sm"></i></button>
                 <div class="min-w-0">
                     <h1 id="chat-header-title" class="text-sm font-semibold truncate">Your AI workspace</h1>
-                    <p id="mode-subtitle" class="text-[11px] truncate" style="color: var(--text-muted);">Hybrid RRF + FlashRank · Top 5</p>
+                    <p id="mode-subtitle" class="text-[11px] truncate" style="color: var(--text-muted);">Hybrid + Rerank · Top 5</p>
                 </div>
             </div>
-            <div class="flex items-center gap-2 flex-shrink-0">
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+                <button id="agent-toggle-btn" class="header-pill" type="button" title="Toggle multi-step Agent Mode (document search, page reader, AST calculator)">
+                    <i class="fa-solid fa-robot text-xs"></i>
+                    <span class="hidden sm:inline">Agent</span>
+                </button>
                 <button id="docs-btn" class="header-pill" type="button" title="Manage documents in this chat">
                     <i class="fa-solid fa-folder-open text-xs" style="color: var(--accent2);"></i>
                     <span class="hidden sm:inline">Docs</span>
                     <span id="docs-count-badge" class="text-[10.5px] font-bold px-1.5 py-0.5 rounded-full" style="background: var(--accent2-soft); color: var(--accent2);">0</span>
                 </button>
-                <button id="evidence-toggle-btn" class="header-pill" type="button" title="Toggle evidence & retrieval trace drawer">
+                <button id="evidence-toggle-btn" class="header-pill" type="button" title="Toggle evidence, grounding audit & retrieval trace drawer">
                     <i class="fa-solid fa-magnifying-glass-chart text-xs" style="color: var(--accent);"></i>
                     <span class="hidden sm:inline">Evidence</span>
                 </button>
@@ -244,8 +287,6 @@
             <form id="chat-form" class="max-w-3xl mx-auto">
                 <div id="drop-zone" class="composer relative rounded-2xl border px-2.5 py-2 transition" style="border-color: var(--border); background: var(--surface);">
                     <input type="file" id="pdf-file-input" accept=".pdf,image/jpeg,image/png,image/webp" class="hidden">
-
-                    <!-- Staged image + active document filter row -->
                     <div id="composer-chips" class="hidden flex flex-wrap items-center gap-2 px-1 pb-2"></div>
 
                     <div class="flex items-end gap-1.5">
@@ -257,7 +298,7 @@
                             <button type="button" class="attachment-option" data-upload-kind="image" role="menuitem"><i class="fa-solid fa-image"></i><span><span class="block text-xs font-semibold">Photo or image</span><span class="block text-[11px]" style="color: var(--text-muted);">Analyze with Gemini Vision</span></span></button>
                             <button type="button" id="add-note-btn" class="attachment-option" role="menuitem"><i class="fa-solid fa-note-sticky"></i><span><span class="block text-xs font-semibold">Text note</span><span class="block text-[11px]" style="color: var(--text-muted);">Index snippet into this chat</span></span></button>
                         </div>
-                        <textarea id="user-input" required rows="1" placeholder="Ask about your documents or chat freely…"
+                        <textarea id="user-input" required rows="1" placeholder="Ask about your documents, run Agent calculations, or chat freely…"
                             class="flex-1 resize-none bg-transparent outline-none text-[15px] max-h-40 py-1.5 px-1"></textarea>
                         <span id="char-count" class="text-[11px] mb-2 hidden sm:inline" style="color: var(--text-muted);"></span>
                         <button type="submit" id="send-btn"
@@ -269,14 +310,14 @@
                     <div id="upload-status" class="hidden text-[11px] px-1 pt-1.5" aria-live="polite"></div>
                 </div>
                 <p class="text-center text-[10.5px] mt-2" style="color: var(--text-muted);">
-                    PDFs & notes persist per chat in SQLite + ChromaDB. Click <strong>[S1]</strong> citations to inspect scores & pages.
+                    Toggle <strong>Agent</strong> for multi-step tool calling (search, full-page read, safe math). Click <strong>[S1]</strong> or grounding badges to audit evidence.
                 </p>
             </form>
         </div>
     </main>
 
-    <!-- Right Slide-over Drawer (Docs OR Evidence & Scores) -->
-    <aside id="right-drawer" class="hidden fixed xl:static inset-y-0 right-0 z-30 w-[min(92vw,24rem)] border-l flex flex-col" style="border-color: var(--border); background: var(--surface);">
+    <!-- Right Slide-over Drawer (Evidence + Grounding OR Docs) -->
+    <aside id="right-drawer" class="hidden fixed xl:static inset-y-0 right-0 z-30 w-[min(92vw,24.5rem)] border-l flex flex-col" style="border-color: var(--border); background: var(--surface);">
         <div class="px-4 py-3 border-b flex items-center justify-between" style="border-color: var(--border);">
             <div class="flex items-center gap-2">
                 <button id="drawer-tab-evidence" type="button" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg" style="background: var(--accent-soft); color: var(--accent);">Evidence</button>
@@ -316,13 +357,21 @@
                 <option value="8">8 chunks</option>
             </select>
 
-            <label class="flex items-center gap-2.5 text-xs mb-2.5 cursor-pointer">
+            <label class="flex items-center gap-2.5 text-xs mb-2 cursor-pointer">
+                <input type="checkbox" id="agent-mode-toggle" class="accent-[#C2652F]">
+                <span>Agent Mode (tool calling + safe AST calculator)</span>
+            </label>
+            <label class="flex items-center gap-2.5 text-xs mb-2 cursor-pointer">
+                <input type="checkbox" id="verify-grounding-toggle" class="accent-[#C2652F]">
+                <span>Verify factual grounding (structured JSON audit)</span>
+            </label>
+            <label class="flex items-center gap-2.5 text-xs mb-2 cursor-pointer">
                 <input type="checkbox" id="use-history-toggle" class="accent-[#C2652F]">
                 <span>Multi-turn memory &amp; follow-up query rewriting</span>
             </label>
             <label class="flex items-center gap-2.5 text-xs mb-4 cursor-pointer">
                 <input type="checkbox" id="enable-ocr-toggle" class="accent-[#C2652F]">
-                <span>Gemini Vision OCR for scanned PDF pages (up to 5 pages)</span>
+                <span>Gemini Vision OCR for scanned PDF pages (up to 5)</span>
             </label>
 
             <button id="settings-save" type="button" class="w-full py-2 rounded-lg text-sm font-medium text-white" style="background: var(--accent);">
@@ -377,7 +426,7 @@
             hybrid: 'Hybrid (RRF)',
             dense: 'Dense only',
         };
-        const SETTINGS_KEY = 'genai_agent_settings_v2';
+        const SETTINGS_KEY = 'genai_agent_settings_v3';
         const THEME_KEY = 'genai_agent_theme_v1';
 
         const els = {
@@ -389,6 +438,7 @@
             newChatBtn: document.getElementById('new-chat-btn'),
             chatHeaderTitle: document.getElementById('chat-header-title'),
             modeSubtitle: document.getElementById('mode-subtitle'),
+            agentToggleBtn: document.getElementById('agent-toggle-btn'),
             docsBtn: document.getElementById('docs-btn'),
             docsCountBadge: document.getElementById('docs-count-badge'),
             evidenceToggleBtn: document.getElementById('evidence-toggle-btn'),
@@ -421,6 +471,8 @@
             modelSelect: document.getElementById('model-select'),
             retrievalModeSelect: document.getElementById('retrieval-mode-select'),
             topKSelect: document.getElementById('top-k-select'),
+            agentModeToggle: document.getElementById('agent-mode-toggle'),
+            verifyGroundingToggle: document.getElementById('verify-grounding-toggle'),
             useHistoryToggle: document.getElementById('use-history-toggle'),
             enableOcrToggle: document.getElementById('enable-ocr-toggle'),
             noteModal: document.getElementById('note-modal'),
@@ -444,6 +496,8 @@
             model: ALLOWED_MODELS.includes(rawSettings.model) ? rawSettings.model : 'gemini-4-hydrogen',
             retrievalMode: ALLOWED_MODES.includes(rawSettings.retrievalMode) ? rawSettings.retrievalMode : 'hybrid_rerank',
             topK: [3, 5, 8].includes(Number(rawSettings.topK)) ? Number(rawSettings.topK) : 5,
+            agentMode: rawSettings.agentMode === true,
+            verifyGrounding: rawSettings.verifyGrounding !== false,
             useHistory: rawSettings.useHistory !== false,
             enableOcr: rawSettings.enableOcr !== false,
         };
@@ -455,7 +509,7 @@
             documents: [],
             docFilter: 'all',
             drawerOpen: false,
-            drawerTab: 'evidence', // 'evidence' | 'docs'
+            drawerTab: 'evidence',
             activeEvidenceMsgIdx: null,
             activeCitationId: null,
         };
@@ -466,17 +520,33 @@
         let selectedImage = null;
 
         function persistSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+
         function updateModeSubtitle() {
             const filterName = state.docFilter === 'all'
                 ? ''
                 : ` · Filtered: ${state.documents.find(d => d.id === state.docFilter)?.filename || 'Doc'}`;
-            els.modeSubtitle.textContent = `${MODE_LABELS[settings.retrievalMode]} · Top ${settings.topK}${filterName}`;
+            const modeTag = settings.agentMode ? 'Agent Tools + ' : '';
+            els.modeSubtitle.textContent = `${modeTag}${MODE_LABELS[settings.retrievalMode]} · Top ${settings.topK}${filterName}`;
+            els.agentToggleBtn.classList.toggle('agent-on', settings.agentMode);
         }
+
+        els.agentToggleBtn.addEventListener('click', () => {
+            settings.agentMode = !settings.agentMode;
+            persistSettings();
+            updateModeSubtitle();
+        });
 
         function escapeHtml(str) {
             const div = document.createElement('div');
             div.textContent = str == null ? '' : String(str);
             return div.innerHTML;
+        }
+
+        function formatArgsShort(args) {
+            if (!args || typeof args !== 'object') return '';
+            const entries = Object.entries(args);
+            if (!entries.length) return '';
+            return entries.map(([k, v]) => `${k}=${typeof v === 'string' ? v.slice(0, 60) : v}`).join(', ');
         }
 
         function renderMarkdownWithMath(md) {
@@ -489,23 +559,19 @@
                 codeTokens.push(match);
                 return key;
             });
-
             const saveMath = (tex, displayMode) => {
                 const key = `@@MATH_${mathTokens.length}@@`;
                 mathTokens.push({ tex: tex.trim(), displayMode });
                 return key;
             };
-
             src = src.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => saveMath(tex, true));
             src = src.replace(/\\\[([\s\S]+?)\\\]/g, (_, tex) => saveMath(tex, true));
             src = src.replace(/\\\(([\s\S]+?)\\\)/g, (_, tex) => saveMath(tex, false));
             src = src.replace(/(^|[^\\$])\$([^\s$](?:[^$\n]*?[^\s$])?)\$(?!\d)/g, (_, prefix, tex) => prefix + saveMath(tex, false));
-
             src = src.replace(/@@CODE_(\d+)@@/g, (_, idx) => codeTokens[Number(idx)] || '');
 
             const rawHtml = marked.parse(src);
             let safeHtml = window.DOMPurify ? DOMPurify.sanitize(rawHtml) : escapeHtml(rawHtml);
-
             safeHtml = safeHtml.replace(/@@MATH_(\d+)@@/g, (_, idx) => {
                 const token = mathTokens[Number(idx)];
                 if (!token) return '';
@@ -548,9 +614,7 @@
                 const val = textNode.nodeValue;
                 let m;
                 while ((m = regex.exec(val)) !== null) {
-                    if (m.index > lastIndex) {
-                        frag.appendChild(document.createTextNode(val.slice(lastIndex, m.index)));
-                    }
+                    if (m.index > lastIndex) frag.appendChild(document.createTextNode(val.slice(lastIndex, m.index)));
                     const ids = m[1].split(',').map(s => s.trim()).filter(id => validIds.has(id));
                     if (!ids.length) {
                         frag.appendChild(document.createTextNode(m[0]));
@@ -568,9 +632,7 @@
                     }
                     lastIndex = regex.lastIndex;
                 }
-                if (lastIndex < val.length) {
-                    frag.appendChild(document.createTextNode(val.slice(lastIndex)));
-                }
+                if (lastIndex < val.length) frag.appendChild(document.createTextNode(val.slice(lastIndex)));
                 textNode.parentNode.replaceChild(frag, textNode);
             });
         }
@@ -599,33 +661,17 @@
                 ? `<span class="typing-dots"><span></span><span></span><span></span></span> ${escapeHtml(text)}`
                 : escapeHtml(text);
         }
-
-        function clearStatus() {
-            els.uploadStatus.classList.add('hidden');
-            els.uploadStatus.textContent = '';
-        }
+        function clearStatus() { els.uploadStatus.classList.add('hidden'); els.uploadStatus.textContent = ''; }
 
         function renderComposerChips() {
             const parts = [];
             if (selectedImage) {
-                parts.push(
-                    `<span class="document-chip" style="background: var(--accent-soft); color: var(--accent);">
-                        <i class="fa-solid fa-image"></i>
-                        <span class="document-name">${escapeHtml(selectedImage.name)}</span>
-                        <button type="button" id="clear-staged-img" class="ml-1 opacity-75 hover:opacity-100" title="Remove image"><i class="fa-solid fa-xmark"></i></button>
-                    </span>`
-                );
+                parts.push(`<span class="document-chip" style="background: var(--accent-soft); color: var(--accent);"><i class="fa-solid fa-image"></i><span class="document-name">${escapeHtml(selectedImage.name)}</span><button type="button" id="clear-staged-img" class="ml-1 opacity-75 hover:opacity-100"><i class="fa-solid fa-xmark"></i></button></span>`);
             }
             if (state.docFilter !== 'all') {
                 const doc = state.documents.find(d => d.id === state.docFilter);
                 if (doc) {
-                    parts.push(
-                        `<span class="document-chip">
-                            <i class="fa-solid fa-filter"></i>
-                            <span class="document-name">Scope: ${escapeHtml(doc.filename)}</span>
-                            <button type="button" id="clear-doc-filter" class="ml-1 opacity-75 hover:opacity-100" title="Search all documents"><i class="fa-solid fa-xmark"></i></button>
-                        </span>`
-                    );
+                    parts.push(`<span class="document-chip"><i class="fa-solid fa-filter"></i><span class="document-name">Scope: ${escapeHtml(doc.filename)}</span><button type="button" id="clear-doc-filter" class="ml-1 opacity-75 hover:opacity-100"><i class="fa-solid fa-xmark"></i></button></span>`);
                 } else {
                     state.docFilter = 'all';
                 }
@@ -643,18 +689,15 @@
             }
         }
 
-        // Mobile sidebar controls
         function openMobileSidebar() { els.sidebar.classList.remove('-translate-x-full'); els.sidebarBackdrop.classList.remove('hidden'); }
         function closeMobileSidebar() { els.sidebar.classList.add('-translate-x-full'); els.sidebarBackdrop.classList.add('hidden'); }
         els.sidebarOpenBtn.addEventListener('click', openMobileSidebar);
         els.sidebarCloseBtn.addEventListener('click', closeMobileSidebar);
         els.sidebarBackdrop.addEventListener('click', closeMobileSidebar);
 
-        // API Calls
         async function fetchChats() {
             const res = await fetch('/api/chats');
-            const data = await res.json();
-            state.chats = data.chats || [];
+            state.chats = (await res.json()).chats || [];
             renderHistory();
         }
 
@@ -670,23 +713,17 @@
                 fetch(`/api/chats/${encodeURIComponent(chatId)}/messages`),
                 fetch(`/api/chats/${encodeURIComponent(chatId)}/documents`),
             ]);
-            const msgData = await msgRes.json();
-            const docData = await docRes.json();
-            state.messages = msgData.messages || [];
-            state.documents = docData.documents || [];
-
-            // Pre-select the latest assistant message with citations for the Evidence drawer
+            state.messages = (await msgRes.json()).messages || [];
+            state.documents = (await docRes.json()).documents || [];
             for (let i = state.messages.length - 1; i >= 0; i--) {
                 if (state.messages[i].role === 'assistant' && state.messages[i].trace) {
                     state.activeEvidenceMsgIdx = i;
                     break;
                 }
             }
-
             const activeChat = state.chats.find(c => c.id === chatId);
             els.chatHeaderTitle.textContent = activeChat ? activeChat.title : 'Your AI workspace';
             els.docsCountBadge.textContent = String(state.documents.length);
-
             renderHistory();
             renderMessages();
             renderComposerChips();
@@ -739,33 +776,25 @@
                         <span class="truncate flex-1">${escapeHtml(chat.title)}</span>
                         <span class="flex items-center gap-1.5 flex-shrink-0">
                             ${docBadge}
-                            <button type="button" class="delete-chat opacity-0 group-hover:opacity-100 text-xs" data-id="${escapeHtml(chat.id)}" title="Delete chat">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
+                            <button type="button" class="delete-chat opacity-0 group-hover:opacity-100 text-xs" data-id="${escapeHtml(chat.id)}" title="Delete chat"><i class="fa-solid fa-trash-can"></i></button>
                         </span>
-                    </div>
-                `;
+                    </div>`;
             }).join('');
-
-            els.historyList.querySelectorAll('.sidebar-item').forEach(node => {
-                node.addEventListener('click', () => loadChat(node.dataset.id));
-            });
-            els.historyList.querySelectorAll('.delete-chat').forEach(node => {
-                node.addEventListener('click', (e) => deleteChat(node.dataset.id, e));
-            });
+            els.historyList.querySelectorAll('.sidebar-item').forEach(node => node.addEventListener('click', () => loadChat(node.dataset.id)));
+            els.historyList.querySelectorAll('.delete-chat').forEach(node => node.addEventListener('click', (e) => deleteChat(node.dataset.id, e)));
         }
 
         function emptyStateHtml() {
             const suggestions = [
                 'Summarize my uploaded document',
-                'Compare the key numbers in tables',
+                'Sum all unit hours & compute percentages (Agent)',
                 'Explain a concept with LaTeX math',
                 'Write and debug Python code',
             ];
             const workspaces = [
-                ['fa-file-lines', 'Resume builder', 'Craft an ATS-ready resume from your real projects.', 'Let’s build your resume. What role are you targeting, and what projects or experience should we include?'],
+                ['fa-robot', 'Agentic Research', 'Multi-step search, full-page reads & AST math verification.', 'Turn on the Agent toggle in the header, upload a PDF, and ask a multi-part question or table calculation!'],
                 ['fa-microchip', 'ECE Study Coach', 'Analyze datasheets, formulas, and exam notes.', 'Upload a datasheet or lecture PDF—or tell me the ECE topic and I’ll help with formulas and worked problems.'],
-                ['fa-envelope', 'Email assistant', 'Draft clear, concise emails in any tone.', 'Who is the email for, what’s the key message, and what tone should we use?'],
+                ['fa-file-lines', 'Resume builder', 'Craft an ATS-ready resume from your real projects.', 'Let’s build your resume. What role are you targeting, and what projects or experience should we include?'],
                 ['fa-code', 'Debug partner', 'Fix tracebacks, FastAPI errors, and SQL issues.', 'Paste your error or code snippet and tell me what you expected to happen.'],
             ];
             return `
@@ -774,14 +803,12 @@
                     <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-4" style="background: var(--accent);">
                         <i class="fa-solid fa-brain text-white text-lg"></i>
                     </div>
-                    <h2 class="text-xl font-semibold mb-1">Hybrid Multimodal RAG Workspace</h2>
-                    <p class="text-sm mb-6 max-w-md" style="color: var(--text-muted);">
-                        Upload PDFs with tables or scanned pages. Answers fuse Dense Vectors + BM25 + RRF + FlashRank Reranking with verifiable <strong>[S1]</strong> citations.
+                    <h2 class="text-xl font-semibold mb-1">Agentic Multimodal RAG Workspace</h2>
+                    <p class="text-sm mb-6 max-w-lg" style="color: var(--text-muted);">
+                        Hybrid <strong>Dense + BM25 + RRF + FlashRank Rerank</strong>, toggleable <strong>Gemini Tool Calling</strong> (safe AST calculator &amp; page reader), clickable <strong>[S1]</strong> citations, and automated <strong>grounding verification</strong>.
                     </p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-lg w-full px-2">
-                        ${suggestions.map(s => `
-                            <button type="button" class="suggestion-chip text-left text-sm px-3.5 py-2.5 rounded-xl border transition sidebar-item" style="border-color: var(--border);">${escapeHtml(s)}</button>
-                        `).join('')}
+                        ${suggestions.map(s => `<button type="button" class="suggestion-chip text-left text-sm px-3.5 py-2.5 rounded-xl border transition sidebar-item" style="border-color: var(--border);">${escapeHtml(s)}</button>`).join('')}
                     </div>
                     <section class="w-full max-w-2xl px-2 mt-9 text-left">
                         <h3 class="text-xs font-semibold uppercase tracking-wider mb-3" style="color: var(--text-muted);">Quick Workspaces</h3>
@@ -791,36 +818,99 @@
                                     <span class="tool-icon"><i class="fa-solid ${icon}"></i></span>
                                     <span class="block text-sm font-semibold mt-2.5">${escapeHtml(title)}</span>
                                     <span class="block text-xs leading-5 mt-0.5" style="color: var(--text-muted);">${escapeHtml(desc)}</span>
-                                </button>
-                            `).join('')}
+                                </button>`).join('')}
                         </div>
                     </section>
-                </div>
-            `;
+                </div>`;
+        }
+
+        function agentStepsHtml(steps, isOpen = false) {
+            if (!steps || !steps.length) return '';
+            const running = steps.some(s => s.status === 'running');
+            const summaryIcon = running
+                ? '<i class="fa-solid fa-spinner fa-spin" style="color: var(--accent);"></i>'
+                : '<i class="fa-solid fa-robot" style="color: var(--accent);"></i>';
+            const rows = steps.map(s => {
+                const icon = s.status === 'running'
+                    ? '<i class="fa-solid fa-spinner fa-spin mt-0.5" style="color: var(--accent);"></i>'
+                    : (s.status === 'error'
+                        ? '<i class="fa-solid fa-triangle-exclamation mt-0.5" style="color: var(--danger);"></i>'
+                        : '<i class="fa-solid fa-check mt-0.5" style="color: var(--accent2);"></i>');
+                const argsText = formatArgsShort(s.args);
+                const ms = s.duration_ms != null && s.duration_ms > 0 ? `<span style="color: var(--text-muted); flex-shrink:0;">${escapeHtml(s.duration_ms)}ms</span>` : '';
+                return `
+                    <div class="agent-step-row">
+                        ${icon}
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center flex-wrap gap-1.5">
+                                <span class="tool-name-tag">${escapeHtml(s.tool)}</span>
+                                ${argsText ? `<span class="truncate max-w-[260px]" style="color: var(--text-muted);" title="${escapeHtml(argsText)}">${escapeHtml(argsText)}</span>` : ''}
+                            </div>
+                            ${s.summary ? `<div class="mt-0.5" style="color: var(--text);">${escapeHtml(s.summary)}</div>` : ''}
+                        </div>
+                        ${ms}
+                    </div>`;
+            }).join('');
+
+            return `
+                <details class="agent-steps-box" ${isOpen || running ? 'open' : ''}>
+                    <summary>
+                        <span class="flex items-center gap-2">${summaryIcon}<span>Agent Reasoning · ${steps.length} tool call${steps.length === 1 ? '' : 's'}</span></span>
+                        <i class="fa-solid fa-chevron-down text-[10px] opacity-70"></i>
+                    </summary>
+                    <div class="agent-steps-list">${rows}</div>
+                </details>`;
+        }
+
+        function groundingBadgeHtml(grounding, checking, msgIdx) {
+            if (checking) {
+                return `<span class="grounding-pill grounding-not_applicable"><i class="fa-solid fa-spinner fa-spin"></i>Auditing grounding…</span>`;
+            }
+            if (!grounding) return '';
+            const v = grounding.verdict || 'unavailable';
+            const labelMap = {
+                grounded: `Grounded${grounding.score != null ? ` · ${grounding.score}%` : ''}`,
+                partially_grounded: `Partial${grounding.score != null ? ` · ${grounding.score}%` : ''}`,
+                unsupported: `Unsupported${grounding.score != null ? ` · ${grounding.score}%` : ''}`,
+                not_applicable: 'General answer',
+                unavailable: 'Audit skipped',
+            };
+            const iconMap = {
+                grounded: 'fa-shield-halved',
+                partially_grounded: 'fa-circle-exclamation',
+                unsupported: 'fa-triangle-exclamation',
+                not_applicable: 'fa-circle-info',
+                unavailable: 'fa-shield',
+            };
+            return `<button type="button" class="grounding-pill grounding-${escapeHtml(v)} inspect-msg-btn" data-msg-idx="${msgIdx}" title="${escapeHtml(grounding.summary || 'Open grounding audit')}">
+                <i class="fa-solid ${iconMap[v] || 'fa-shield'}"></i>${escapeHtml(labelMap[v] || v)}
+            </button>`;
         }
 
         function traceSummaryHtml(msg, msgIdx) {
             const pills = [];
             if (msg.trace) {
                 const t = msg.trace;
+                if (t.agent_mode) pills.push(`<span class="trace-pill" style="color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent);"><i class="fa-solid fa-robot"></i>Agent</span>`);
                 const modeLabel = MODE_LABELS[t.mode] || t.mode;
                 pills.push(`<span class="trace-pill"><i class="fa-solid fa-layer-group"></i>${escapeHtml(modeLabel)}${t.reranked ? ' · reranked' : ''}</span>`);
-                if (t.latency_ms != null) pills.push(`<span class="trace-pill"><i class="fa-regular fa-clock"></i>${escapeHtml(t.latency_ms)} ms</span>`);
-                if (t.fused_candidates != null) pills.push(`<span class="trace-pill">${t.dense_candidates || 0}D + ${t.bm25_candidates || 0}B → ${t.returned_chunks || 0}</span>`);
+                if (t.latency_ms != null && t.latency_ms > 0) pills.push(`<span class="trace-pill"><i class="fa-regular fa-clock"></i>${escapeHtml(t.latency_ms)} ms</span>`);
+                if (t.fused_candidates) pills.push(`<span class="trace-pill">${t.dense_candidates || 0}D + ${t.bm25_candidates || 0}B → ${t.returned_chunks || 0}</span>`);
                 if (t.query_rewritten && t.effective_query) {
                     pills.push(`<span class="trace-pill" title="Rewritten query: ${escapeHtml(t.effective_query)}"><i class="fa-solid fa-wand-magic-sparkles"></i>Rewritten</span>`);
                 }
+                const gBadge = groundingBadgeHtml(t.grounding, msg._groundingChecking, msgIdx);
+                if (gBadge) pills.push(gBadge);
             }
-            if (msg.model_used) {
-                pills.push(`<span class="trace-pill">${escapeHtml(msg.model_used)}</span>`);
-            }
+            if (msg.model_used) pills.push(`<span class="trace-pill">${escapeHtml(msg.model_used)}</span>`);
 
             const citePills = (msg.citations || []).map(c => {
                 const loc = c.element_type === 'note' ? 'note' : `p.${c.page}`;
+                const extra = c.element_type === 'table' ? ' · table' : (c.element_type === 'ocr_page' ? ' · ocr' : (c.element_type === 'page' ? ' · full' : ''));
                 return `<button type="button" class="source-pill" data-cite-id="${escapeHtml(c.citation_id)}" data-msg-idx="${msgIdx}">
                     <strong style="color: var(--accent2);">[${escapeHtml(c.citation_id)}]</strong>
                     <span class="truncate max-w-[130px]">${escapeHtml(c.source)}</span>
-                    <span style="color: var(--text-muted);">${loc}${c.element_type === 'table' ? ' · table' : (c.element_type === 'ocr_page' ? ' · ocr' : '')}</span>
+                    <span style="color: var(--text-muted);">${loc}${extra}</span>
                 </button>`;
             }).join('');
 
@@ -829,8 +919,7 @@
                 <div class="mt-3 space-y-1.5">
                     ${citePills ? `<div class="flex flex-wrap gap-1.5">${citePills}</div>` : ''}
                     ${pills.length ? `<div class="flex flex-wrap items-center gap-1.5">${pills.join('')}</div>` : ''}
-                </div>
-            `;
+                </div>`;
         }
 
         function messageHtml(msg, idx, isLast) {
@@ -838,16 +927,15 @@
                 return `
                     <div class="flex justify-end msg-enter">
                         <div class="rounded-2xl px-4 py-2.5 text-[15px] max-w-[82%] whitespace-pre-wrap" style="background: var(--accent-soft); color: var(--text);">${escapeHtml(msg.text)}</div>
-                    </div>
-                `;
+                    </div>`;
             }
-            const errorHtml = msg.error
-                ? `<div class="${msg.text ? 'mt-2' : ''}" style="color: var(--danger);">${escapeHtml(msg.error)}</div>`
-                : '';
+            const steps = msg._liveAgentSteps || (msg.trace && msg.trace.agent_steps) || [];
+            const errorHtml = msg.error ? `<div class="${msg.text ? 'mt-2' : ''}" style="color: var(--danger);">${escapeHtml(msg.error)}</div>` : '';
             return `
                 <div class="flex gap-3 msg-group msg-enter" data-msg-idx="${idx}">
                     <div class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-white text-[11px] font-semibold mt-0.5" style="background: var(--accent);">AI</div>
                     <div class="flex-1 min-w-0">
+                        <div class="agent-steps-container">${agentStepsHtml(steps, false)}</div>
                         <div class="bot-response msg-prose text-[15px] pt-0.5"></div>
                         ${errorHtml}
                         <div class="trace-container">${traceSummaryHtml(msg, idx)}</div>
@@ -857,8 +945,7 @@
                             ${isLast ? `<button type="button" class="msg-action-btn regen-btn text-xs" style="color: var(--text-muted);"><i class="fa-solid fa-rotate-right mr-1"></i>Regenerate</button>` : ''}
                         </div>
                     </div>
-                </div>
-            `;
+                </div>`;
         }
 
         function renderMessages() {
@@ -875,8 +962,6 @@
             els.messagesWrap.innerHTML = state.messages.map((m, i) =>
                 messageHtml(m, i, i === state.messages.length - 1 && m.role === 'assistant')
             ).join('');
-
-            // Hydrate Markdown + KaTeX + clickable [S1] badges safely
             state.messages.forEach((m, i) => {
                 if (m.role !== 'assistant' || !m.text) return;
                 const el = els.messagesWrap.querySelector(`[data-msg-idx="${i}"] .bot-response`);
@@ -888,19 +973,11 @@
             els.chatBox.scrollTop = els.chatBox.scrollHeight;
         }
 
-        // Event delegation for citation clicks, copy, trace, regenerate
         els.messagesWrap.addEventListener('click', (e) => {
             const citeEl = e.target.closest('[data-cite-id]');
-            if (citeEl) {
-                const msgIdx = Number(citeEl.dataset.msgIdx);
-                openEvidenceDrawer(msgIdx, citeEl.dataset.citeId);
-                return;
-            }
+            if (citeEl) { openEvidenceDrawer(Number(citeEl.dataset.msgIdx), citeEl.dataset.citeId); return; }
             const traceBtn = e.target.closest('.inspect-msg-btn');
-            if (traceBtn) {
-                openEvidenceDrawer(Number(traceBtn.dataset.msgIdx), null);
-                return;
-            }
+            if (traceBtn) { openEvidenceDrawer(Number(traceBtn.dataset.msgIdx), null); return; }
             const copyBtn = e.target.closest('.copy-msg-btn');
             if (copyBtn) {
                 const text = copyBtn.closest('.msg-group').querySelector('.bot-response').innerText;
@@ -909,12 +986,9 @@
                 setTimeout(() => (copyBtn.innerHTML = '<i class="fa-solid fa-copy mr-1"></i>Copy'), 1200);
                 return;
             }
-            if (e.target.closest('.regen-btn')) {
-                regenerateLast();
-            }
+            if (e.target.closest('.regen-btn')) regenerateLast();
         });
 
-        // Right Drawer (Evidence + Documents)
         function setDrawerTab(tab) {
             state.drawerTab = tab;
             els.drawerTabEvidence.style.background = tab === 'evidence' ? 'var(--accent-soft)' : 'transparent';
@@ -923,15 +997,8 @@
             els.drawerTabDocs.style.color = tab === 'docs' ? 'var(--accent)' : 'var(--text-muted)';
             renderDrawer();
         }
-        function openDrawer(tab) {
-            state.drawerOpen = true;
-            els.rightDrawer.classList.remove('hidden');
-            setDrawerTab(tab);
-        }
-        function closeDrawer() {
-            state.drawerOpen = false;
-            els.rightDrawer.classList.add('hidden');
-        }
+        function openDrawer(tab) { state.drawerOpen = true; els.rightDrawer.classList.remove('hidden'); setDrawerTab(tab); }
+        function closeDrawer() { state.drawerOpen = false; els.rightDrawer.classList.add('hidden'); }
         function openEvidenceDrawer(msgIdx, citeId) {
             state.activeEvidenceMsgIdx = msgIdx;
             state.activeCitationId = citeId;
@@ -965,10 +1032,8 @@
                     </div>`;
                 const itemsHtml = state.documents.map(doc => {
                     const isScoped = state.docFilter === doc.id;
-                    const ocrBadge = doc.ocr_pages && doc.ocr_pages.length
-                        ? `<span class="score-chip">OCR: p.${doc.ocr_pages.join(',')}</span>` : '';
-                    const tableBadge = doc.table_count > 0
-                        ? `<span class="score-chip">${doc.table_count} table${doc.table_count === 1 ? '' : 's'}</span>` : '';
+                    const ocrBadge = doc.ocr_pages?.length ? `<span class="score-chip">OCR: p.${doc.ocr_pages.join(',')}</span>` : '';
+                    const tableBadge = doc.table_count > 0 ? `<span class="score-chip">${doc.table_count} table${doc.table_count === 1 ? '' : 's'}</span>` : '';
                     return `
                         <div class="evidence-card ${isScoped ? 'highlight' : ''}">
                             <div class="flex items-start justify-between gap-2">
@@ -982,66 +1047,67 @@
                                         ${tableBadge}${ocrBadge}
                                     </div>
                                 </div>
-                                <button type="button" class="delete-doc-btn icon-button w-7 h-7 flex-shrink-0" data-doc-id="${escapeHtml(doc.id)}" title="Delete from chat">
-                                    <i class="fa-solid fa-trash-can text-[11px]"></i>
-                                </button>
+                                <button type="button" class="delete-doc-btn icon-button w-7 h-7 flex-shrink-0" data-doc-id="${escapeHtml(doc.id)}" title="Delete from chat"><i class="fa-solid fa-trash-can text-[11px]"></i></button>
                             </div>
                             <div class="flex items-center gap-2 mt-2.5 pt-2 border-t" style="border-color: var(--border);">
-                                <button type="button" class="scope-doc-btn text-[11px] font-medium px-2 py-1 rounded-md border" data-doc-id="${escapeHtml(doc.id)}" style="border-color: var(--border); color: ${isScoped ? 'var(--accent2)' : 'var(--text-muted)'};">
-                                    ${isScoped ? '✓ Scoped' : 'Filter to this doc'}
-                                </button>
+                                <button type="button" class="scope-doc-btn text-[11px] font-medium px-2 py-1 rounded-md border" data-doc-id="${escapeHtml(doc.id)}" style="border-color: var(--border); color: ${isScoped ? 'var(--accent2)' : 'var(--text-muted)'};">${isScoped ? '✓ Scoped' : 'Filter to this doc'}</button>
                                 ${doc.doc_type === 'pdf' ? `<button type="button" class="preview-doc-btn text-[11px] font-medium px-2 py-1 rounded-md border" data-doc-id="${escapeHtml(doc.id)}" data-source="${escapeHtml(doc.filename)}" data-total="${doc.page_count || 1}" style="border-color: var(--border); color: var(--text-muted);"><i class="fa-regular fa-eye mr-1"></i>Preview p.1</button>` : ''}
                             </div>
                         </div>`;
                 }).join('');
                 els.drawerBody.innerHTML = headerHtml + itemsHtml;
-
                 const resetBtn = document.getElementById('drawer-reset-filter');
                 if (resetBtn) resetBtn.addEventListener('click', () => { state.docFilter = 'all'; renderComposerChips(); updateModeSubtitle(); renderDrawer(); });
-                els.drawerBody.querySelectorAll('.scope-doc-btn').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        state.docFilter = state.docFilter === btn.dataset.docId ? 'all' : btn.dataset.docId;
-                        renderComposerChips();
-                        updateModeSubtitle();
-                        renderDrawer();
-                    });
-                });
-                els.drawerBody.querySelectorAll('.preview-doc-btn').forEach(btn => {
-                    btn.addEventListener('click', () => openPagePreview(btn.dataset.docId, btn.dataset.source, 1, Number(btn.dataset.total)));
-                });
-                els.drawerBody.querySelectorAll('.delete-doc-btn').forEach(btn => {
-                    btn.addEventListener('click', async () => {
-                        const docId = btn.dataset.docId;
-                        const res = await fetch(`/api/chats/${encodeURIComponent(state.currentId)}/documents/${encodeURIComponent(docId)}`, { method: 'DELETE' });
-                        if (res.ok) {
-                            if (state.docFilter === docId) state.docFilter = 'all';
-                            const docRes = await fetch(`/api/chats/${encodeURIComponent(state.currentId)}/documents`);
-                            state.documents = (await docRes.json()).documents || [];
-                            els.docsCountBadge.textContent = String(state.documents.length);
-                            await fetchChats();
-                            renderComposerChips();
-                            updateModeSubtitle();
-                            renderDrawer();
-                        }
-                    });
-                });
+                els.drawerBody.querySelectorAll('.scope-doc-btn').forEach(btn => btn.addEventListener('click', () => {
+                    state.docFilter = state.docFilter === btn.dataset.docId ? 'all' : btn.dataset.docId;
+                    renderComposerChips(); updateModeSubtitle(); renderDrawer();
+                }));
+                els.drawerBody.querySelectorAll('.preview-doc-btn').forEach(btn => btn.addEventListener('click', () => openPagePreview(btn.dataset.docId, btn.dataset.source, 1, Number(btn.dataset.total))));
+                els.drawerBody.querySelectorAll('.delete-doc-btn').forEach(btn => btn.addEventListener('click', async () => {
+                    const docId = btn.dataset.docId;
+                    const res = await fetch(`/api/chats/${encodeURIComponent(state.currentId)}/documents/${encodeURIComponent(docId)}`, { method: 'DELETE' });
+                    if (res.ok) {
+                        if (state.docFilter === docId) state.docFilter = 'all';
+                        state.documents = (await (await fetch(`/api/chats/${encodeURIComponent(state.currentId)}/documents`)).json()).documents || [];
+                        els.docsCountBadge.textContent = String(state.documents.length);
+                        await fetchChats(); renderComposerChips(); updateModeSubtitle(); renderDrawer();
+                    }
+                }));
                 return;
             }
 
-            // Evidence & Retrieval Trace Tab
             const msg = state.activeEvidenceMsgIdx != null ? state.messages[state.activeEvidenceMsgIdx] : null;
             if (!msg || !msg.trace) {
-                els.drawerBody.innerHTML = `<div class="text-center py-10" style="color: var(--text-muted);"><i class="fa-solid fa-magnifying-glass-chart text-2xl mb-2 opacity-50"></i><p>Send a question against an uploaded document (or click <strong>[S1]</strong> / <strong>Trace</strong>) to inspect retrieval scores and exact page evidence.</p></div>`;
+                els.drawerBody.innerHTML = `<div class="text-center py-10" style="color: var(--text-muted);"><i class="fa-solid fa-magnifying-glass-chart text-2xl mb-2 opacity-50"></i><p>Ask a question against an uploaded document (or click <strong>[S1]</strong> / <strong>Trace</strong> / a grounding badge) to inspect scores and page evidence.</p></div>`;
                 return;
             }
 
             const t = msg.trace;
+            const g = t.grounding;
+            const groundingCard = g ? `
+                <div class="evidence-card" style="border-color: ${g.verdict === 'grounded' ? 'var(--accent2)' : (g.verdict === 'unsupported' ? 'var(--danger)' : 'var(--border)')};">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="font-semibold text-[12px]">Grounding Audit</span>
+                        ${groundingBadgeHtml(g, false, state.activeEvidenceMsgIdx)}
+                    </div>
+                    <p class="text-[11.5px] leading-relaxed">${escapeHtml(g.summary || '')}</p>
+                    <div class="flex flex-wrap gap-1.5 mt-2 text-[10.5px]">
+                        <span class="score-chip">Supported claims: ${g.supported_claims ?? 0}</span>
+                        ${g.model_used ? `<span class="score-chip">Auditor: ${escapeHtml(g.model_used)}</span>` : ''}
+                    </div>
+                    ${(g.unsupported_claims && g.unsupported_claims.length) ? `
+                        <div class="mt-2 pt-2 border-t text-[11px]" style="border-color: var(--border); color: var(--danger);">
+                            <div class="font-semibold mb-1">Flagged claims:</div>
+                            <ul class="list-disc pl-4 space-y-0.5">${g.unsupported_claims.map(u => `<li>${escapeHtml(u)}</li>`).join('')}</ul>
+                        </div>` : ''}
+                </div>` : '';
+
             const timings = t.timings_ms || {};
             const traceCard = `
                 <div class="evidence-card" style="background: var(--surface-2);">
                     <div class="font-semibold text-[12px] mb-2 flex items-center justify-between">
-                        <span>Retrieval Pipeline Trace</span>
-                        <span style="color: var(--accent2);">${escapeHtml(t.latency_ms)} ms</span>
+                        <span>${t.agent_mode ? 'Agentic Retrieval Trace' : 'Retrieval Pipeline Trace'}</span>
+                        <span style="color: var(--accent2);">${escapeHtml(t.latency_ms ?? 0)} ms</span>
                     </div>
                     <div class="grid grid-cols-2 gap-1.5 text-[11px]" style="color: var(--text-muted);">
                         <div>Mode: <strong style="color: var(--text);">${escapeHtml(MODE_LABELS[t.mode] || t.mode)}</strong></div>
@@ -1049,7 +1115,7 @@
                         <div>Dense hits: <strong style="color: var(--text);">${t.dense_candidates ?? 0}</strong></div>
                         <div>BM25 hits: <strong style="color: var(--text);">${t.bm25_candidates ?? 0}</strong></div>
                         <div>Fused pool: <strong style="color: var(--text);">${t.fused_candidates ?? 0}</strong></div>
-                        <div>Corpus chunks: <strong style="color: var(--text);">${t.total_chunks_in_chat ?? 0}</strong></div>
+                        <div>Citations: <strong style="color: var(--text);">${(msg.citations || []).length}</strong></div>
                     </div>
                     ${timings.dense_ms != null ? `<div class="flex flex-wrap gap-1 mt-2">
                         <span class="score-chip">dense ${timings.dense_ms}ms</span>
@@ -1061,7 +1127,7 @@
 
             const chunksHtml = (msg.citations || []).map(c => {
                 const isHl = state.activeCitationId === c.citation_id;
-                const tagCls = c.element_type === 'table' ? 'type-tag table' : 'type-tag';
+                const tagCls = (c.element_type === 'table' || c.element_type === 'page') ? 'type-tag table' : 'type-tag';
                 return `
                     <div class="evidence-card ${isHl ? 'highlight' : ''}" data-evidence-card="${escapeHtml(c.citation_id)}">
                         <div class="flex items-center justify-between gap-2 mb-1.5">
@@ -1085,13 +1151,10 @@
                     </div>`;
             }).join('');
 
-            els.drawerBody.innerHTML = traceCard + (chunksHtml || `<p style="color: var(--text-muted);">No matching excerpts were returned for this message.</p>`);
-            els.drawerBody.querySelectorAll('.open-page-btn').forEach(btn => {
-                btn.addEventListener('click', () => openPagePreview(btn.dataset.docId, btn.dataset.source, Number(btn.dataset.page), Number(btn.dataset.total)));
-            });
+            els.drawerBody.innerHTML = groundingCard + traceCard + (chunksHtml || `<p style="color: var(--text-muted);">No matching excerpts returned for this message.</p>`);
+            els.drawerBody.querySelectorAll('.open-page-btn').forEach(btn => btn.addEventListener('click', () => openPagePreview(btn.dataset.docId, btn.dataset.source, Number(btn.dataset.page), Number(btn.dataset.total))));
         }
 
-        // Visual PDF Page Preview Modal
         function openPagePreview(docId, source, page, totalPages) {
             previewState = { docId, source, page, totalPages: totalPages || page };
             updatePagePreview();
@@ -1114,7 +1177,6 @@
         els.pageModalClose.addEventListener('click', closePagePreview);
         els.pageModal.addEventListener('click', (e) => { if (e.target === els.pageModal) closePagePreview(); });
 
-        // Streaming Chat Logic
         function isNearBottom() { return els.chatBox.scrollHeight - els.chatBox.scrollTop - els.chatBox.clientHeight < 140; }
         function setStreamingUI(streaming) {
             isStreaming = streaming;
@@ -1123,11 +1185,15 @@
 
         async function streamResponse(prompt, botMsgObj, msgIdx, botContainerEl, opts = {}) {
             const responseDiv = botContainerEl.querySelector('.bot-response');
+            const stepsDiv = botContainerEl.querySelector('.agent-steps-container');
             const traceDiv = botContainerEl.querySelector('.trace-container');
             responseDiv.classList.add('cursor-blink');
             responseDiv.innerHTML = `<span class="typing-dots"><span></span><span></span><span></span></span>`;
             const avatar = botContainerEl.querySelector('div');
             avatar.classList.add('avatar-pulse');
+
+            botMsgObj._liveAgentSteps = [];
+            botMsgObj._groundingChecking = false;
 
             abortController = new AbortController();
             setStreamingUI(true);
@@ -1147,6 +1213,8 @@
                         top_k: settings.topK,
                         doc_id_filter: state.docFilter,
                         use_history: settings.useHistory,
+                        agent_mode: settings.agentMode,
+                        verify_grounding: settings.verifyGrounding,
                         persist_user: opts.persistUser !== false,
                         replace_last_assistant: Boolean(opts.replaceLastAssistant),
                         image_data: opts.imageToSend?.data || null,
@@ -1172,7 +1240,14 @@
                         let payload;
                         try { payload = JSON.parse(part.slice(6)); } catch { continue; }
 
-                        if (payload.type === 'meta') {
+                        if (payload.type === 'agent_step') {
+                            const list = botMsgObj._liveAgentSteps;
+                            const existingIdx = list.findIndex(s => s.call_id === payload.call_id);
+                            if (existingIdx >= 0) list[existingIdx] = payload;
+                            else list.push(payload);
+                            if (stepsDiv) stepsDiv.innerHTML = agentStepsHtml(list, true);
+                            if (isNearBottom()) els.chatBox.scrollTop = els.chatBox.scrollHeight;
+                        } else if (payload.type === 'meta') {
                             botMsgObj.citations = payload.citations || [];
                             botMsgObj.trace = payload.trace || null;
                             if (botMsgObj.trace) {
@@ -1186,7 +1261,17 @@
                             attachCodeCopyButtons(responseDiv);
                             enhanceCitations(responseDiv, botMsgObj.citations, msgIdx);
                             if (isNearBottom()) els.chatBox.scrollTop = els.chatBox.scrollHeight;
+                        } else if (payload.type === 'grounding_status') {
+                            botMsgObj._groundingChecking = true;
+                            if (traceDiv) traceDiv.innerHTML = traceSummaryHtml(botMsgObj, msgIdx);
+                        } else if (payload.type === 'grounding') {
+                            botMsgObj._groundingChecking = false;
+                            if (!botMsgObj.trace) botMsgObj.trace = {};
+                            botMsgObj.trace.grounding = payload.report;
+                            if (traceDiv) traceDiv.innerHTML = traceSummaryHtml(botMsgObj, msgIdx);
+                            if (state.drawerOpen && state.drawerTab === 'evidence') renderDrawer();
                         } else if (payload.type === 'done') {
+                            botMsgObj._groundingChecking = false;
                             botMsgObj.model_used = payload.model_used;
                             botMsgObj.citations = payload.citations || botMsgObj.citations;
                             botMsgObj.trace = payload.trace || botMsgObj.trace;
@@ -1203,6 +1288,11 @@
                 avatar.classList.remove('avatar-pulse');
                 setStreamingUI(false);
                 abortController = null;
+                botMsgObj._groundingChecking = false;
+                if (botMsgObj._liveAgentSteps?.length && botMsgObj.trace && !botMsgObj.trace.agent_steps) {
+                    botMsgObj.trace.agent_steps = botMsgObj._liveAgentSteps;
+                }
+                delete botMsgObj._liveAgentSteps;
                 botMsgObj.text = rawText;
                 if (errorMessage) botMsgObj.error = errorMessage;
                 else delete botMsgObj.error;
@@ -1231,7 +1321,6 @@
             if (state.messages[lastIdx]?.role !== 'assistant') return;
             const lastUserMsg = [...state.messages].reverse().find(m => m.role === 'user');
             if (!lastUserMsg) return;
-
             state.messages[lastIdx] = { role: 'assistant', text: '', citations: [], trace: null };
             renderMessages();
             const botContainerEl = els.messagesWrap.querySelector(`[data-msg-idx="${lastIdx}"]`);
@@ -1241,7 +1330,6 @@
             });
         }
 
-        // Composer listeners
         els.input.addEventListener('input', () => {
             els.input.style.height = 'auto';
             els.input.style.height = Math.min(els.input.scrollHeight, 160) + 'px';
@@ -1264,14 +1352,12 @@
             els.charCount.textContent = '';
             clearStatus();
             renderComposerChips();
-
             if (!state.currentId) await createChat();
             await sendMessage(userMessage, imageToSend);
         });
 
         els.newChatBtn.addEventListener('click', () => createChat());
 
-        // Theme & Settings
         function applyTheme(theme) {
             document.body.dataset.theme = theme;
             els.themeIcon.className = theme === 'dark' ? 'fa-solid fa-sun text-xs' : 'fa-solid fa-moon text-xs';
@@ -1284,6 +1370,8 @@
             els.modelSelect.value = settings.model;
             els.retrievalModeSelect.value = settings.retrievalMode;
             els.topKSelect.value = String(settings.topK);
+            els.agentModeToggle.checked = settings.agentMode;
+            els.verifyGroundingToggle.checked = settings.verifyGrounding;
             els.useHistoryToggle.checked = settings.useHistory;
             els.enableOcrToggle.checked = settings.enableOcr;
             els.settingsModal.classList.remove('hidden');
@@ -1297,6 +1385,8 @@
             settings.model = ALLOWED_MODELS.includes(els.modelSelect.value) ? els.modelSelect.value : 'gemini-4-hydrogen';
             settings.retrievalMode = ALLOWED_MODES.includes(els.retrievalModeSelect.value) ? els.retrievalModeSelect.value : 'hybrid_rerank';
             settings.topK = [3, 5, 8].includes(Number(els.topKSelect.value)) ? Number(els.topKSelect.value) : 5;
+            settings.agentMode = els.agentModeToggle.checked;
+            settings.verifyGrounding = els.verifyGroundingToggle.checked;
             settings.useHistory = els.useHistoryToggle.checked;
             settings.enableOcr = els.enableOcrToggle.checked;
             persistSettings();
@@ -1304,17 +1394,13 @@
             closeSettings();
         });
 
-        // File upload & Drag/Drop
         els.dropZone.addEventListener('dragover', (e) => { e.preventDefault(); els.dropZone.classList.add('drag-over'); });
         els.dropZone.addEventListener('dragleave', () => els.dropZone.classList.remove('drag-over'));
         els.dropZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            els.dropZone.classList.remove('drag-over');
+            e.preventDefault(); els.dropZone.classList.remove('drag-over');
             if (e.dataTransfer.files.length > 0) handleFileSelect(e.dataTransfer.files[0]);
         });
-        els.pdfInput.addEventListener('change', () => {
-            if (els.pdfInput.files.length > 0) handleFileSelect(els.pdfInput.files[0]);
-        });
+        els.pdfInput.addEventListener('change', () => { if (els.pdfInput.files.length > 0) handleFileSelect(els.pdfInput.files[0]); });
         els.uploadBtn.addEventListener('click', (e) => { e.stopPropagation(); els.attachmentMenu.classList.toggle('hidden'); });
         document.addEventListener('click', (e) => {
             if (!els.attachmentMenu.contains(e.target) && !els.uploadBtn.contains(e.target)) els.attachmentMenu.classList.add('hidden');
@@ -1335,14 +1421,10 @@
                 reader.readAsDataURL(file);
             });
         }
-
         async function handleFileSelect(file) {
             const isPdf = file.name.toLowerCase().endsWith('.pdf');
             const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
-            if (!isPdf && !imageTypes.includes(file.type)) {
-                setStatus('Use a PDF, JPG, PNG, or WebP image.', true);
-                return;
-            }
+            if (!isPdf && !imageTypes.includes(file.type)) { setStatus('Use a PDF, JPG, PNG, or WebP image.', true); return; }
             const image = isPdf ? null : { name: file.name, mimeType: file.type, data: await fileToBase64(file) };
             els.pdfInput.value = '';
             uploadDocument(file, image);
@@ -1351,7 +1433,6 @@
         async function uploadDocument(file, image) {
             if (!file || isUploading) return;
             if (!state.currentId) await createChat();
-
             const formData = new FormData();
             formData.append('file', file);
             formData.append('chat_id', state.currentId);
@@ -1361,14 +1442,10 @@
             setStatus(image ? 'Checking image…' : 'Extracting text, tables & indexing into ChromaDB + BM25…', false, true);
             els.uploadBtn.disabled = true;
             els.uploadBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-sm"></i>';
-
             try {
                 const res = await fetch('/api/upload', { method: 'POST', body: formData });
                 const data = await res.json();
-                if (!res.ok) {
-                    setStatus(`Upload failed: ${data.detail || 'unknown error'}`, true);
-                    return;
-                }
+                if (!res.ok) { setStatus(`Upload failed: ${data.detail || 'unknown error'}`, true); return; }
                 if (data.type === 'image') {
                     selectedImage = image;
                     renderComposerChips();
@@ -1377,14 +1454,11 @@
                     const extras = [];
                     if (data.page_count) extras.push(`${data.page_count} pg`);
                     if (data.table_count) extras.push(`${data.table_count} table${data.table_count === 1 ? '' : 's'}`);
-                    if (data.ocr_pages && data.ocr_pages.length) extras.push(`OCR p.${data.ocr_pages.join(',')}`);
-                    const suffix = extras.length ? ` · ${extras.join(' · ')}` : '';
+                    if (data.ocr_pages?.length) extras.push(`OCR p.${data.ocr_pages.join(',')}`);
                     setStatus(data.duplicate
                         ? `Already indexed in this chat (${data.chunks} chunks).`
-                        : `Indexed ${data.chunks} chunks${suffix}`);
-
-                    const docRes = await fetch(`/api/chats/${encodeURIComponent(state.currentId)}/documents`);
-                    state.documents = (await docRes.json()).documents || [];
+                        : `Indexed ${data.chunks} chunks${extras.length ? ` · ${extras.join(' · ')}` : ''}`);
+                    state.documents = (await (await fetch(`/api/chats/${encodeURIComponent(state.currentId)}/documents`)).json()).documents || [];
                     els.docsCountBadge.textContent = String(state.documents.length);
                     await fetchChats();
                     renderComposerChips();
@@ -1399,7 +1473,6 @@
             }
         }
 
-        // Note modal
         function openNoteModal() { els.attachmentMenu.classList.add('hidden'); els.noteError.classList.add('hidden'); els.noteModal.classList.remove('hidden'); els.noteModal.classList.add('flex'); els.noteText.focus(); }
         function closeNoteModal() { els.noteModal.classList.add('hidden'); els.noteModal.classList.remove('flex'); }
         els.addNoteBtn.addEventListener('click', openNoteModal);
@@ -1420,11 +1493,8 @@
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.detail || 'Unable to save note.');
                 setStatus(`Note indexed — ${data.chunks} chunks ready.`);
-                els.noteText.value = '';
-                els.noteName.value = '';
-                closeNoteModal();
-                const docRes = await fetch(`/api/chats/${encodeURIComponent(state.currentId)}/documents`);
-                state.documents = (await docRes.json()).documents || [];
+                els.noteText.value = ''; els.noteName.value = ''; closeNoteModal();
+                state.documents = (await (await fetch(`/api/chats/${encodeURIComponent(state.currentId)}/documents`)).json()).documents || [];
                 els.docsCountBadge.textContent = String(state.documents.length);
                 await fetchChats();
                 if (state.drawerOpen && state.drawerTab === 'docs') renderDrawer();
@@ -1437,7 +1507,6 @@
             }
         });
 
-        // Boot
         (async function init() {
             applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
             updateModeSubtitle();
